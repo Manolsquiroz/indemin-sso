@@ -260,6 +260,26 @@
       .x-errbox ul { padding-left: 18px; display: grid; gap: 4px; }
       .x-grid[hidden], .x-errbox[hidden] { display: none; }
       .x-errbox button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; text-align: left; }
+      /* Inicio: portal de accesos */
+      .x-home { cursor: pointer; }
+      .x-portal-band { padding: 18px 24px; border-radius: var(--r-m); background: #005F7F; color: #fff; }
+      .x-portal-band h2 { font: var(--type-heading); color: #fff; }
+      .x-portal { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+      @media (max-width: 899px) { .x-portal { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (max-width: 599px) { .x-portal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+      .x-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; aspect-ratio: 1; padding: 16px 12px; border: 0; border-radius: var(--r-m); background: var(--tile); color: var(--tile-ink, #fff); text-align: center; font: var(--type-label); box-shadow: 0 2px 6px rgb(16 24 32 / 0.14); transition: transform var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out); }
+      button.x-tile { cursor: pointer; }
+      button.x-tile:hover, button.x-tile:focus-visible { transform: translateY(-3px); box-shadow: 0 8px 18px rgb(16 24 32 / 0.22); }
+      button.x-tile:active { transform: translateY(-1px); box-shadow: 0 3px 8px rgb(16 24 32 / 0.18); }
+      .x-tile__ico { width: 44%; max-width: 64px; height: auto; }
+      .x-tile__name { line-height: 1.25; }
+      .x-tile__badge { position: absolute; top: 10px; right: 10px; min-width: 26px; height: 26px; padding: 0 7px; display: grid; place-items: center; border-radius: var(--r-pill); background: #fff; color: #101820; font: var(--type-caption); font-weight: var(--weight-bold); box-shadow: 0 1px 3px rgb(16 24 32 / 0.25); }
+      .x-tile__badge[hidden] { display: none; }
+      .x-tile--soon { opacity: 0.55; filter: saturate(0.6); cursor: not-allowed; }
+      .x-tile__soon { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: var(--r-pill); background: rgb(255 255 255 / 0.9); color: #101820; font: var(--type-caption); }
+      .x-portal-note { display: grid; gap: 6px; align-content: start; padding: 16px 20px; border: 1px solid var(--stroke-primary); border-radius: var(--r-m); font: var(--type-small); color: var(--text-secondary); }
+      .x-portal-note h3 { font: var(--type-label); color: var(--text-primary); }
+      @media (prefers-reduced-motion: reduce) { .x-tile { transition: none; } button.x-tile:hover, button.x-tile:active { transform: none; } }
     </style>
   </head>
   <body>
@@ -283,6 +303,7 @@
           <button class="btn" type="button" id="demo-btn"></button>
         </div>
 
+        <section class="section" id="mod-inicio" role="tabpanel" hidden></section>
         <section class="section" id="mod-dashboard" role="tabpanel" hidden></section>
         <section class="section" id="mod-incidentes" role="tabpanel" hidden></section>
         <section class="section" id="mod-wrac" role="tabpanel" hidden></section>
@@ -2211,6 +2232,85 @@ $("#demo-btn").addEventListener("click", function () {
     Incidentes.view = "list"; Wrac.view = "list"; Wrac.proc = null; App.refresh();
   }
 });
+
+/* ===== Módulo Inicio (portal de accesos) ===== */
+var Inicio = {
+  id: "inicio", label: "Inicio", order: 0,
+  ICONS: {
+    clip: '<rect x="12" y="10" width="24" height="32" rx="3"/><path d="M19 10V7h10v3"/><path d="M18 20h12M18 27h12M18 34h8"/>',
+    check: '<rect x="9" y="9" width="30" height="30" rx="3"/><path d="M14 17l3 3 5-5M14 29l3 3 5-5M26 18h8M26 30h8"/>',
+    bars: '<path d="M8 40h32"/><rect x="11" y="26" width="6" height="14"/><rect x="21" y="16" width="6" height="24"/><rect x="31" y="9" width="6" height="31"/>',
+    shield: '<path d="M24 6l14 5v11c0 9-6 16-14 20-8-4-14-11-14-20V11z"/><path d="M18 24l4 4 8-8"/>',
+    bulb: '<path d="M18 30c-3-2-6-6-6-11a12 12 0 0124 0c0 5-3 9-6 11v4H18z"/><path d="M19 39h10M21 43h6"/>',
+    cycle: '<path d="M38 20A15 15 0 0012 14"/><path d="M12 7v7h7"/><path d="M10 28a15 15 0 0026 6"/><path d="M36 41v-7h-7"/>',
+    cap: '<path d="M4 19l20-9 20 9-20 9z"/><path d="M12 23v9c0 3 6 6 12 6s12-3 12-6v-9"/><path d="M44 19v10"/>',
+    book: '<path d="M24 12c-4-3-10-4-16-3v29c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z"/><path d="M24 12v29"/>',
+    moon: '<path d="M30 8a16 16 0 1010 26A13 13 0 0130 8z"/><path d="M33 14h6l-6 6h6"/>',
+    list: '<rect x="11" y="8" width="26" height="34" rx="3"/><path d="M17 17h14M17 25h14M17 33h9"/><circle cx="34" cy="36" r="5"/><path d="M38 40l3 3"/>'
+  },
+  TILES: [
+    { mod: "incidentes", name: "Reporte de Incidentes", bg: "#004A63", icon: "clip" },
+    { mod: "wrac", name: "WRAC", bg: "#FF9015", icon: "check" },
+    { mod: "dashboard", name: "Gestión Reportabilidad", bg: "#005F7F", icon: "bars" },
+    { name: "Verificaciones", bg: "#89DC65", fg: "#101820", icon: "shield" },
+    { name: "Lecciones Aprendidas", bg: "#3A7F99", icon: "bulb" },
+    { name: "Gestión de Cambio", bg: "#C9822F", icon: "cycle" },
+    { name: "Escuelita de Riesgos", bg: "#2F5E70", icon: "cap" },
+    { name: "Biblioteca Virtual", bg: "#4A5560", icon: "book" },
+    { name: "Fatiga y Somnolencia", bg: "#5E8F4B", icon: "moon" },
+    { name: "Inspecciones / CheckList", bg: "#2A3540", icon: "list" }
+  ],
+  svg: function (k) { return '<svg class="x-tile__ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + Inicio.ICONS[k] + "</svg>"; },
+  init: function (el) {
+    el.innerHTML =
+      '<div class="x-portal-band"><h2>Accesos Web Aplicaciones SSO</h2></div>' +
+      '<div class="x-portal">' + Inicio.TILES.map(function (t) {
+        var st = 'style="--tile:' + t.bg + (t.fg ? ";--tile-ink:" + t.fg : "") + '"';
+        if (t.mod) return '<button type="button" class="x-tile" ' + st + ' data-go="' + t.mod + '">' + '<span class="x-tile__badge" data-badge="' + t.mod + '" hidden></span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
+        return '<div class="x-tile x-tile--soon" ' + st + ' aria-disabled="true" role="img" aria-label="' + esc(t.name) + ', próximamente"><span class="x-tile__soon">Próximamente</span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></div>";
+      }).join("") + "</div>" +
+      '<div class="pair x-portal-foot">' +
+      '<div class="x-portal-note"><p>Los datos se sincronizan con la base central de INDEMIN. Use sus credenciales asignadas por el área SSO.</p></div>' +
+      '<div class="x-portal-note"><h3>Soporte</h3><p><a class="link" href="mailto:contacto@indemin.cl">contacto@indemin.cl</a><br /><a class="link" href="https://www.indemin.cl" target="_blank" rel="noopener">www.indemin.cl</a></p></div>' +
+      "</div>";
+    el.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-go]");
+      if (b) { App.show(b.dataset.go); window.scrollTo(0, 0); }
+    });
+  },
+  counts: function () {
+    var mes = toDateInput(new Date()).slice(0, 7), inc = State.incidentes || [];
+    var abiertas = inc.filter(function (i) { return (i.plan || []).some(function (a) { return a.estado !== "Cerrada" || Rules.vencida(a); }); }).length;
+    var alto = 0;
+    try { alto = Wrac.allRiesgos().map(function (e) { return e.r; }).filter(WR.alto).length; } catch (err) { alto = 0; }
+    var delMes = inc.filter(function (i) { return (i.fEvento || "").slice(0, 7) === mes; }).length;
+    return {
+      incidentes: [abiertas, abiertas + " incidente" + (abiertas === 1 ? "" : "s") + " con acciones abiertas o vencidas"],
+      wrac: [alto, alto + " riesgo" + (alto === 1 ? "" : "s") + " residual ALTO/EXTREMO"],
+      dashboard: [delMes, delMes + " incidente" + (delMes === 1 ? "" : "s") + " este mes"]
+    };
+  },
+  render: function (el) {
+    var c = Inicio.counts();
+    Array.prototype.forEach.call(el.querySelectorAll("[data-badge]"), function (b) {
+      var v = c[b.dataset.badge] || [0, ""];
+      b.hidden = !v[0];
+      b.textContent = v[0] > 99 ? "99+" : String(v[0]);
+      b.title = v[1];
+      b.parentNode.setAttribute("aria-label", b.parentNode.querySelector(".x-tile__name").textContent + (v[0] ? ", " + v[1] : ""));
+    });
+  }
+};
+App.register(Inicio);
+(function () {
+  var home = document.querySelectorAll(".x-brandbar > img, .x-brandbar__t h1");
+  Array.prototype.forEach.call(home, function (n) {
+    n.classList.add("x-home");
+    n.setAttribute("role", "link"); n.setAttribute("tabindex", "0"); n.setAttribute("title", "Ir a Inicio");
+    n.addEventListener("click", function () { App.show("inicio"); window.scrollTo(0, 0); });
+    n.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); App.show("inicio"); window.scrollTo(0, 0); } });
+  });
+})();
 
 /* ===== Arranque ===== */
 MODULES.sort(function (a, b) { return (a.order || 99) - (b.order || 99); });
