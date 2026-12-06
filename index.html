@@ -24,11 +24,11 @@
       .x-title { display: grid; gap: 6px; padding-top: 12px; }
       .x-title h1 { font: var(--type-title); }
       .x-title p { font: var(--type-small); color: var(--text-secondary); }
-      .x-tabs { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; border-radius: var(--r-pill); background: var(--fill-segment); }
-      .x-tab { flex: none; padding: 8px 14px; border: 0; border-radius: var(--r-pill); background: none; font: var(--type-label); color: var(--text-secondary-on); cursor: pointer; white-space: nowrap; }
-      .x-tab:hover { color: var(--text-primary-on); }
-      .x-tab[aria-selected="true"] { background: var(--fill-primary-on); color: var(--text-primary); }
-      @media (max-width: 599px) { .x-tab { min-height: var(--tap); } }
+      .x-homebtn { flex: none; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: var(--r-s); background: #005F7F; color: #fff; cursor: pointer; }
+      .x-homebtn:hover { border-color: #fff; box-shadow: inset 0 0 0 100px rgb(255 255 255 / 0.1); }
+      .x-homebtn svg { width: 22px; height: 22px; }
+      .x-modname { min-width: 0; padding: 0 10px 0 4px; font: var(--type-label); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .page > .nav.x-in-mod { justify-self: start; }
       .x-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 18px; border: 1px dashed var(--stroke-primary); border-radius: var(--r-m); font: var(--type-small); color: var(--text-secondary); }
       .x-demo strong { color: var(--text-primary); }
       .x-demo .btn { margin-left: auto; }
@@ -70,12 +70,12 @@
       .x-flags { display: flex; flex-wrap: wrap; gap: 8px; }
       .x-flag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--r-pill); font: var(--type-tag); background: var(--fill-tertiary); color: var(--text-primary); white-space: nowrap; }
       .x-flag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); }
-      .x-flag--red { background: var(--fill-system-red); color: #fff; }
+      .x-flag--red { background: #C62828; color: #fff; }
       .x-flag--red::before { background: #fff; }
       .x-flag--warn::before { background: var(--fill-system-orange); }
       .x-flag--ok::before { background: var(--fill-system-green); }
       .x-group .x-flag { background: var(--fill-primary-on); }
-      .x-group .x-flag--red { background: var(--fill-system-red); }
+      .x-group .x-flag--red { background: #C62828; }
       .x-plan { display: grid; gap: 10px; }
       .x-plan-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 150px 140px auto; gap: 10px; align-items: end; padding: 12px; border-radius: var(--r-s); background: var(--fill-primary-on); border-left: 3px solid transparent; }
       .x-plan-row.is-late { border-left-color: var(--fill-system-red); }
@@ -195,10 +195,6 @@
       body { background: var(--fill-primary-on); }
       .page > .nav.glass { background: var(--brand); }
       .page > .nav .theme-btn { color: #fff; }
-      .x-tabs { background: var(--brand-dark); }
-      .x-tab { color: rgb(255 255 255 / 0.78); }
-      .x-tab:hover { color: #fff; }
-      .x-tab[aria-selected="true"] { background: #fff; color: var(--brand-dark); box-shadow: inset 0 -3px 0 var(--accent); }
       .link { color: var(--brand-ink); text-decoration-color: var(--accent); }
       .btn { border-color: var(--brand-ink); color: var(--brand-ink); }
       .btn.x-btn-strong { background: var(--fill-primary); border-color: var(--fill-primary); color: var(--text-primary-on); }
@@ -272,10 +268,13 @@
       button.x-tile:hover, button.x-tile:focus-visible { transform: translateY(-3px); box-shadow: 0 8px 18px rgb(16 24 32 / 0.22); }
       button.x-tile:active { transform: translateY(-1px); box-shadow: 0 3px 8px rgb(16 24 32 / 0.18); }
       .x-tile__ico { width: 44%; max-width: 64px; height: auto; }
-      .x-tile__name { line-height: 1.25; }
+      .x-portal .x-tile__badge, .x-portal .x-tile__soon { color: #101820; font: var(--type-caption); }
+      .x-portal .x-tile__badge { font-weight: var(--weight-bold); }
+      .x-portal .x-tile__name { line-height: 1.25; font: var(--type-label); color: inherit; }
       .x-tile__badge { position: absolute; top: 10px; right: 10px; min-width: 26px; height: 26px; padding: 0 7px; display: grid; place-items: center; border-radius: var(--r-pill); background: #fff; color: #101820; font: var(--type-caption); font-weight: var(--weight-bold); box-shadow: 0 1px 3px rgb(16 24 32 / 0.25); }
       .x-tile__badge[hidden] { display: none; }
-      .x-tile--soon { opacity: 0.55; filter: saturate(0.6); cursor: not-allowed; }
+      .x-tile--soon { cursor: not-allowed; box-shadow: none; }
+      .x-tile--soon .x-tile__ico { opacity: 0.6; }
       .x-tile__soon { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: var(--r-pill); background: rgb(255 255 255 / 0.9); color: #101820; font: var(--type-caption); }
       .x-portal-note { display: grid; gap: 6px; align-content: start; padding: 16px 20px; border: 1px solid var(--stroke-primary); border-radius: var(--r-m); font: var(--type-small); color: var(--text-secondary); }
       .x-portal-note h3 { font: var(--type-label); color: var(--text-primary); }
@@ -285,7 +284,8 @@
   <body>
     <div class="page" id="top">
       <header class="nav glass">
-        <div class="x-tabs" role="tablist" aria-label="Módulos" id="tabs"></div>
+        <button class="x-homebtn" type="button" id="home-btn" aria-label="Volver al menú" title="Menú" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></button>
+        <span class="x-modname" id="mod-name" hidden></span>
         <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch to dark theme"></button>
       </header>
       <main class="main">
@@ -303,10 +303,10 @@
           <button class="btn" type="button" id="demo-btn"></button>
         </div>
 
-        <section class="section" id="mod-inicio" role="tabpanel" hidden></section>
-        <section class="section" id="mod-dashboard" role="tabpanel" hidden></section>
-        <section class="section" id="mod-incidentes" role="tabpanel" hidden></section>
-        <section class="section" id="mod-wrac" role="tabpanel" hidden></section>
+        <section class="section" id="mod-inicio" hidden></section>
+        <section class="section" id="mod-dashboard" hidden></section>
+        <section class="section" id="mod-incidentes" hidden></section>
+        <section class="section" id="mod-wrac" hidden></section>
       </main>
       <footer class="foot">
         <p>INDEMIN S.A. · Calle Limache 3405, Of. 115, El Salto, Viña del Mar · <a class="link" href="mailto:contacto@indemin.cl">contacto@indemin.cl</a> · Metodología WRAC basada en PG-SSO-002 Rev.2 (estándar de mandante minero)</p>
@@ -540,23 +540,46 @@ var MODULES = [];
 var App = {
   current: null,
   register: function (m) { MODULES.push(m); },
+  TITLES: { incidentes: "Reporte de Incidentes", wrac: "WRAC", dashboard: "Dashboard" },
+  HOME: "inicio",
+  idFromHash: function () {
+    var h = (location.hash || "").replace(/^#/, "");
+    return MODULES.some(function (m) { return m.id === h; }) ? h : App.HOME;
+  },
   start: function () {
-    $("#tabs").innerHTML = MODULES.map(function (m) {
-      return '<button class="x-tab" type="button" role="tab" id="tab-' + m.id + '" aria-controls="mod-' + m.id + '" aria-selected="false">' + esc(m.label) + "</button>";
-    }).join("");
     MODULES.forEach(function (m) {
-      $("#tab-" + m.id).addEventListener("click", function () { App.show(m.id); window.scrollTo(0, 0); });
       if (m.init) m.init($("#mod-" + m.id));
     });
-    App.show(MODULES[0].id);
+    $("#home-btn").addEventListener("click", function () { App.show(App.HOME); window.scrollTo(0, 0); });
+    window.addEventListener("popstate", function () { App.show(App.idFromHash(), true); window.scrollTo(0, 0); });
+    var first = App.idFromHash();
+    if (first !== App.HOME) {
+      try { history.replaceState(null, "", location.pathname + location.search); history.pushState({ mod: first }, "", "#" + first); } catch (e) {}
+    }
+    App.show(first, true);
   },
-  show: function (id) {
+  show: function (id, fromHistory) {
+    if (!MODULES.some(function (m) { return m.id === id; })) id = App.HOME;
+    var prev = App.current;
     App.current = id;
     MODULES.forEach(function (m) {
-      var on = m.id === id;
-      $("#tab-" + m.id).setAttribute("aria-selected", on ? "true" : "false");
-      $("#mod-" + m.id).hidden = !on;
+      $("#mod-" + m.id).hidden = m.id !== id;
     });
+    var inMod = id !== App.HOME;
+    var mod = MODULES.filter(function (x) { return x.id === id; })[0];
+    $("#home-btn").hidden = !inMod;
+    $("#mod-name").hidden = !inMod;
+    $("#mod-name").textContent = inMod ? (App.TITLES[id] || mod.label) : "";
+    $(".page > .nav").classList.toggle("x-in-mod", inMod);
+    if (!fromHistory && prev !== id) {
+      try {
+        if (!inMod) {
+          if (history.state && history.state.mod) history.back();
+          else history.replaceState(null, "", location.pathname + location.search);
+        } else if (history.state && history.state.mod) history.replaceState({ mod: id }, "", "#" + id);
+        else history.pushState({ mod: id }, "", "#" + id);
+      } catch (e) {}
+    }
     App.refresh();
   },
   refresh: function () {
@@ -2250,14 +2273,14 @@ var Inicio = {
   },
   TILES: [
     { mod: "incidentes", name: "Reporte de Incidentes", bg: "#004A63", icon: "clip" },
-    { mod: "wrac", name: "WRAC", bg: "#FF9015", icon: "check" },
+    { mod: "wrac", name: "WRAC", bg: "#FF9015", fg: "#101820", icon: "check" },
     { mod: "dashboard", name: "Gestión Reportabilidad", bg: "#005F7F", icon: "bars" },
     { name: "Verificaciones", bg: "#89DC65", fg: "#101820", icon: "shield" },
-    { name: "Lecciones Aprendidas", bg: "#3A7F99", icon: "bulb" },
-    { name: "Gestión de Cambio", bg: "#C9822F", icon: "cycle" },
+    { name: "Lecciones Aprendidas", bg: "#2F7590", icon: "bulb" },
+    { name: "Gestión de Cambio", bg: "#C9822F", fg: "#101820", icon: "cycle" },
     { name: "Escuelita de Riesgos", bg: "#2F5E70", icon: "cap" },
     { name: "Biblioteca Virtual", bg: "#4A5560", icon: "book" },
-    { name: "Fatiga y Somnolencia", bg: "#5E8F4B", icon: "moon" },
+    { name: "Fatiga y Somnolencia", bg: "#5E8F4B", fg: "#101820", icon: "moon" },
     { name: "Inspecciones / CheckList", bg: "#2A3540", icon: "list" }
   ],
   svg: function (k) { return '<svg class="x-tile__ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + Inicio.ICONS[k] + "</svg>"; },
