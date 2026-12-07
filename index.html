@@ -13,6 +13,7 @@
     <meta name="apple-mobile-web-app-title" content="INDEMIN SSO" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
@@ -289,6 +290,42 @@
       .x-portal-note { display: grid; gap: 6px; align-content: start; padding: 16px 20px; border: 1px solid var(--stroke-primary); border-radius: var(--r-m); font: var(--type-small); color: var(--text-secondary); }
       .x-portal-note h3 { font: var(--type-label); color: var(--text-primary); }
       @media (prefers-reduced-motion: reduce) { .x-tile { transition: none; } button.x-tile:hover, button.x-tile:active { transform: none; } }
+      /* Asistente SSO (IA) */
+      .x-chat-fab { position: fixed; right: 20px; bottom: 20px; z-index: 900; width: 56px; height: 56px; border: 0; border-radius: 50%; background: #005F7F; color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: var(--hark-shadow), 0 4px 14px rgb(16 24 32 / 0.25); }
+      .x-chat-fab svg { width: 26px; height: 26px; }
+      .x-chat-fab__tip { position: absolute; right: 64px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 4px 10px; border-radius: var(--r-pill); background: var(--fill-primary); color: var(--text-primary-on); font: var(--type-caption); opacity: 0; pointer-events: none; transition: opacity var(--dur-quick) var(--ease-out); }
+      .x-chat-fab:hover .x-chat-fab__tip, .x-chat-fab:focus-visible .x-chat-fab__tip { opacity: 1; }
+      .x-chat-fab[hidden], .x-chat[hidden] { display: none; }
+      .x-chat { position: fixed; right: 20px; bottom: 20px; z-index: 950; width: 380px; height: 560px; max-height: calc(100vh - 40px); max-width: calc(100vw - 40px); display: flex; flex-direction: column; border-radius: var(--r-l); border: 1px solid var(--stroke-secondary); background: var(--fill-primary-on); color: var(--text-primary); box-shadow: var(--hark-shadow), 0 12px 32px rgb(16 24 32 / 0.25); overflow: hidden; }
+      .x-chat__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 10px 16px; background: #005F7F; color: #fff; }
+      .x-chat__head h2 { font: var(--type-label); font-weight: var(--weight-medium); margin: 0; color: #fff; }
+      .x-chat__x { width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: transparent; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+      .x-chat__x:hover { background: rgb(255 255 255 / 0.15); }
+      .x-chat__list { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+      .x-chat__msg { max-width: 85%; padding: 8px 12px; border-radius: var(--r-s); font: var(--type-small); overflow-wrap: anywhere; }
+      .x-chat__msg ul { margin: 4px 0; padding-left: 18px; }
+      .x-chat__msg--user { align-self: flex-end; background: #005F7F; color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
+      .x-chat__msg--model { align-self: flex-start; background: var(--fill-tertiary); color: var(--text-primary); border-bottom-left-radius: 4px; }
+      .x-chat__msg--err { align-self: flex-start; background: transparent; border: 1px solid var(--fill-system-red); color: var(--text-primary); }
+      .x-chat__msg--err .btn { margin-top: 6px; }
+      .x-chat__typing { align-self: flex-start; font: var(--type-caption); color: var(--text-secondary); font-style: italic; }
+      .x-chat__empty { margin: auto 0 0; display: grid; gap: 8px; }
+      .x-chat__empty p { font: var(--type-small); color: var(--text-secondary); margin: 0; }
+      .x-chat__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      .x-chat__chip { min-height: 36px; padding: 6px 12px; border: 1px solid var(--stroke-primary); border-radius: var(--r-pill); background: transparent; color: var(--text-primary); font: var(--type-caption); text-align: left; cursor: pointer; }
+      .x-chat__chip:hover { border-color: #005F7F; color: #005F7F; }
+      .x-chat__foot { border-top: 1px solid var(--stroke-secondary); padding: 10px 12px 12px; display: grid; gap: 6px; }
+      .x-chat__row { display: flex; gap: 8px; align-items: flex-end; }
+      .x-chat__row textarea { flex: 1; min-height: var(--tap); max-height: 120px; resize: none; padding: 10px 12px; border: 1px solid var(--stroke-primary); border-radius: var(--r-s); background: var(--fill-primary-on); color: var(--text-primary); font: var(--type-small); }
+      .x-chat__send { min-height: var(--tap); padding: 0 16px; border: 0; border-radius: var(--r-s); background: #005F7F; color: #fff; font: var(--type-label); cursor: pointer; }
+      .x-chat__send:disabled { opacity: 0.5; cursor: default; }
+      .x-chat__meta { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+      .x-chat__meta .fineprint { margin: 0; font-size: 12px; }
+      .x-chat__new { border: 0; background: none; padding: 0; color: #005F7F; font: var(--type-caption); text-decoration: underline; cursor: pointer; white-space: nowrap; }
+      @media (max-width: 600px) {
+        .x-chat { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; border: 0; }
+        .x-chat-fab { right: 16px; bottom: 16px; }
+      }
     </style>
   </head>
   <body>
@@ -2360,12 +2397,14 @@ var Inicio = {
     cap: '<path d="M4 19l20-9 20 9-20 9z"/><path d="M12 23v9c0 3 6 6 12 6s12-3 12-6v-9"/><path d="M44 19v10"/>',
     book: '<path d="M24 12c-4-3-10-4-16-3v29c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z"/><path d="M24 12v29"/>',
     moon: '<path d="M30 8a16 16 0 1010 26A13 13 0 0130 8z"/><path d="M33 14h6l-6 6h6"/>',
-    list: '<rect x="11" y="8" width="26" height="34" rx="3"/><path d="M17 17h14M17 25h14M17 33h9"/><circle cx="34" cy="36" r="5"/><path d="M38 40l3 3"/>'
+    list: '<rect x="11" y="8" width="26" height="34" rx="3"/><path d="M17 17h14M17 25h14M17 33h9"/><circle cx="34" cy="36" r="5"/><path d="M38 40l3 3"/>',
+    chat: '<path d="M8 12a4 4 0 014-4h24a4 4 0 014 4v16a4 4 0 01-4 4H20l-8 7v-7a4 4 0 01-4-4z"/><path d="M16 18h16M16 24h10"/>'
   },
   TILES: [
     { mod: "incidentes", name: "Reporte de Incidentes", bg: "#004A63", icon: "clip" },
     { mod: "wrac", name: "WRAC", bg: "#FF9015", fg: "#101820", icon: "check" },
     { mod: "dashboard", name: "Gestión Reportabilidad", bg: "#005F7F", icon: "bars" },
+    { chat: true, name: "Asistente IA", bg: "#00799F", icon: "chat" },
     { name: "Verificaciones", bg: "#89DC65", fg: "#101820", icon: "shield" },
     { name: "Lecciones Aprendidas", bg: "#2F7590", icon: "bulb" },
     { name: "Gestión de Cambio", bg: "#C9822F", fg: "#101820", icon: "cycle" },
@@ -2380,6 +2419,7 @@ var Inicio = {
       '<div class="x-portal-band"><h2>Accesos Web Aplicaciones SSO</h2></div>' +
       '<div class="x-portal">' + Inicio.TILES.map(function (t) {
         var st = 'style="--tile:' + t.bg + (t.fg ? ";--tile-ink:" + t.fg : "") + '"';
+        if (t.chat) return '<button type="button" class="x-tile" ' + st + ' data-chat-open aria-label="Abrir Asistente IA">' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
         if (t.mod) return '<button type="button" class="x-tile" ' + st + ' data-go="' + t.mod + '">' + '<span class="x-tile__badge" data-badge="' + t.mod + '" hidden></span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
         return '<div class="x-tile x-tile--soon" ' + st + ' aria-disabled="true" role="img" aria-label="' + esc(t.name) + ', próximamente"><span class="x-tile__soon">Próximamente</span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></div>";
       }).join("") + "</div>" +
@@ -2388,6 +2428,7 @@ var Inicio = {
       '<div class="x-portal-note"><h3>Soporte</h3><p><a class="link" href="mailto:contacto@indemin.cl">contacto@indemin.cl</a><br /><a class="link" href="https://www.indemin.cl" target="_blank" rel="noopener">www.indemin.cl</a></p></div>' +
       "</div>";
     el.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("[data-chat-open]")) { Chat.open(); return; }
       var b = e.target.closest && e.target.closest("[data-go]");
       if (b) { App.show(b.dataset.go); window.scrollTo(0, 0); }
     });
@@ -2664,7 +2705,112 @@ var Sync = {
 };
 AutoSave.init();
 Sync.init();
+
+/* ===== Asistente SSO (IA) ===== */
+var Chat = {
+  KEY: "indemin-sso-chat",
+  SUG: ["¿Cuántos incidentes abiertos hay?", "Clasifica este evento: …", "Redacta un Reporte Flash", "¿Qué falta para cerrar los expedientes?", "Calcula IF e IFT del mes"],
+  msgs: [], busy: false, err: null, el: {},
+  ICON: '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 014-4h24a4 4 0 014 4v16a4 4 0 01-4 4H20l-8 7v-7a4 4 0 01-4-4z"/><path d="M16 18h16M16 24h10"/></svg>',
+  md: function (t) {
+    var h = String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    h = h.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
+    var out = "", inList = false, lines = h.split(/\r?\n/);
+    lines.forEach(function (ln, i) {
+      var m = ln.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+      if (m) { if (!inList) { out += "<ul>"; inList = true; } out += "<li>" + m[1] + "</li>"; return; }
+      if (inList) { out += "</ul>"; inList = false; }
+      else if (i > 0) out += "<br />";
+      out += ln;
+    });
+    if (inList) out += "</ul>";
+    return out;
+  },
+  save: function () { Sync.ls(Chat.KEY, Chat.msgs.slice(-40)); },
+  render: function () {
+    var L = Chat.el.list, h = "";
+    if (!Chat.msgs.length && !Chat.busy && !Chat.err) {
+      h = '<div class="x-chat__empty"><p>Pregunte sobre incidentes, WRAC, indicadores o redacción de reportes.</p><div class="x-chat__chips">' +
+        Chat.SUG.map(function (s) { return '<button type="button" class="x-chat__chip" data-sug="' + esc(s) + '">' + esc(s) + "</button>"; }).join("") + "</div></div>";
+    } else {
+      h = Chat.msgs.map(function (m) {
+        return m.role === "user" ? '<div class="x-chat__msg x-chat__msg--user">' + esc(m.text) + "</div>" : '<div class="x-chat__msg x-chat__msg--model">' + Chat.md(m.text) + "</div>";
+      }).join("");
+      if (Chat.busy) h += '<div class="x-chat__typing" aria-live="polite">escribiendo…</div>';
+      if (Chat.err) h += '<div class="x-chat__msg x-chat__msg--err" role="alert">' + esc(Chat.err.text) + (Chat.err.retry ? '<br /><button type="button" class="btn" data-retry>Reintentar</button>' : "") + "</div>";
+    }
+    L.innerHTML = h;
+    L.scrollTop = L.scrollHeight;
+    Chat.el.send.disabled = Chat.busy;
+  },
+  request: function () {
+    Chat.err = null;
+    if (navigator.onLine === false) { Chat.err = { text: "El asistente necesita conexión a internet", retry: true }; Chat.render(); return; }
+    Chat.busy = true; Chat.render();
+    var body = { action: "chat", messages: Chat.msgs.slice(-12).map(function (m) { return { role: m.role, text: m.text }; }) };
+    fetch(Sync.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        Chat.busy = false;
+        if (j && j.ok) { Chat.msgs.push({ role: "model", text: String(j.text || "") }); Chat.save(); }
+        else Chat.err = { text: "No pude conectar con el asistente: " + ((j && j.error) || "respuesta no válida"), retry: true };
+        Chat.render();
+      })
+      .catch(function (e) {
+        Chat.busy = false;
+        Chat.err = { text: "No pude conectar con el asistente: " + ((e && e.message) || "error de red"), retry: true };
+        Chat.render();
+      });
+  },
+  send: function (txt) {
+    txt = String(txt || "").trim();
+    if (!txt || Chat.busy) return;
+    Chat.msgs.push({ role: "user", text: txt }); Chat.save();
+    Chat.el.input.value = "";
+    Chat.request();
+  },
+  open: function () {
+    Chat.el.panel.hidden = false; Chat.el.fab.hidden = true;
+    Chat.render();
+    setTimeout(function () { Chat.el.input.focus(); }, 0);
+  },
+  close: function () { Chat.el.panel.hidden = true; Chat.el.fab.hidden = false; Chat.el.fab.focus(); },
+  init: function () {
+    var saved = Sync.ls(Chat.KEY);
+    if (Array.isArray(saved)) Chat.msgs = saved.filter(function (m) { return m && (m.role === "user" || m.role === "model") && typeof m.text === "string"; });
+    var fab = document.createElement("button");
+    fab.type = "button"; fab.className = "x-chat-fab"; fab.setAttribute("aria-label", "Asistente IA");
+    fab.innerHTML = Chat.ICON + '<span class="x-chat-fab__tip" aria-hidden="true">Asistente IA</span>';
+    var p = document.createElement("section");
+    p.className = "x-chat"; p.hidden = true; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Asistente SSO · IA");
+    p.innerHTML = '<div class="x-chat__head"><h2>Asistente SSO · IA</h2><button type="button" class="x-chat__x" data-close aria-label="Cerrar asistente">×</button></div>' +
+      '<div class="x-chat__list" aria-live="polite"></div>' +
+      '<form class="x-chat__foot"><div class="x-chat__row"><textarea rows="1" placeholder="Escriba su consulta…" aria-label="Mensaje para el asistente"></textarea><button type="submit" class="x-chat__send">Enviar</button></div>' +
+      '<div class="x-chat__meta"><p class="fineprint">Respuestas generadas por IA; verifica con el criterio del prevencionista.</p><button type="button" class="x-chat__new" data-new>Nueva conversación</button></div></form>';
+    document.body.appendChild(fab); document.body.appendChild(p);
+    Chat.el = { fab: fab, panel: p, list: p.querySelector(".x-chat__list"), input: p.querySelector("textarea"), send: p.querySelector(".x-chat__send") };
+    fab.addEventListener("click", Chat.open);
+    p.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); Chat.send(Chat.el.input.value); });
+    Chat.el.input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); Chat.send(Chat.el.input.value); }
+    });
+    p.addEventListener("keydown", function (e) { if (e.key === "Escape") Chat.close(); });
+    p.addEventListener("click", function (e) {
+      var t = e.target.closest ? e.target : e.target.parentNode;
+      if (t.closest("[data-close]")) Chat.close();
+      else if (t.closest("[data-new]")) { Chat.msgs = []; Chat.err = null; Chat.save(); Chat.render(); Chat.el.input.focus(); }
+      else if (t.closest("[data-retry]")) Chat.request();
+      else if (t.closest("[data-sug]")) {
+        var s = t.closest("[data-sug]").dataset.sug;
+        if (/…$/.test(s)) { Chat.el.input.value = s.replace(/…$/, ""); Chat.el.input.focus(); }
+        else Chat.send(s);
+      }
+    });
+  }
+};
+Chat.init();
     </script>
-    <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
-  </body>
+      <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
+
+</body>
 </html>
