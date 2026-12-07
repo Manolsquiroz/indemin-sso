@@ -1,5 +1,5 @@
 // INDEMIN SSO · service worker: app shell offline, network-first for the HTML.
-const CACHE = "indemin-sso-v3";
+const CACHE = "indemin-sso-v4";
 const SHELL = ["./", "./apple-touch-icon.png","./catalogo-ehs.json","./chart.js","./datalabels.js","./hark-cards.css","./hark-cards.js","./hark-charts.css","./hark-charts.js","./hark-hero.css","./hark-map.css","./hark-map.js","./hark-shop.css","./hark-trip.css","./hark.css","./hark.js","./icon-192.png","./icon-512.png","./indemin-logo.png","./index.html","./manifest.webmanifest"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

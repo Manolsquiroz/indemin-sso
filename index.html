@@ -256,6 +256,16 @@
       .x-errbox ul { padding-left: 18px; display: grid; gap: 4px; }
       .x-grid[hidden], .x-errbox[hidden] { display: none; }
       .x-errbox button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; text-align: left; }
+      /* Guía de reportabilidad INDEMIN */
+      .x-guia { display: grid; gap: 12px; padding: 16px 20px; border-radius: var(--r-m); border: 1px solid var(--stroke-primary); background: var(--fill-primary-on); }
+      .x-guia h4 { font: var(--type-body-strong); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .x-guia dl { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 6px 16px; font: var(--type-small); }
+      .x-guia dt { color: var(--text-secondary); }
+      .x-guia ul { list-style: none; display: grid; gap: 2px; padding: 0; }
+      .x-cat { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 8px; border-radius: var(--r-pill); background: var(--fill-primary); color: var(--text-primary-on); font: var(--type-tag); }
+      .x-cierre-msg { font: var(--type-small); color: var(--text-primary); padding: 10px 14px; border-radius: var(--r-s); border: 1px solid var(--fill-system-red); }
+      .x-cierre-msg[hidden] { display: none; }
+      @media (max-width: 599px) { .x-guia dl { grid-template-columns: 1fr; } .x-guia dd { margin-bottom: 6px; } }
       /* Inicio: portal de accesos */
       .x-home { cursor: pointer; }
       .x-portal-band { padding: 18px 24px; border-radius: var(--r-m); background: #005F7F; color: #fff; }
@@ -393,6 +403,42 @@ var EHS = {
   },
   badge: function (p) { return p ? '<span class="x-flag ' + (p === "Alto Potencial" ? "x-flag--red" : "x-flag--green") + '">' + esc(p) + "</span>" : '<span class="x-flag">Potencialidad pendiente</span>'; }
 };
+
+/* ===== Guía de reportabilidad INDEMIN (categorías A–E) ===== */
+const GUIA = {
+  A: { nombre: "Hallazgo", reporte: "No", investigacion: "No", destinatarios: ["Supervisor del área"],
+    cierre: ["Corrección realizada con responsable y plazo", "Foto o evidencia de la corrección"] },
+  B: { nombre: "Cuasiaccidente", reporte: "No (solo registro en la app)", investigacion: "Solo si se repite: Informe abreviado 5 ¿Por qué?", destinatarios: ["Jefatura SSO INDEMIN"],
+    cierre: ["Informe 5 ¿Por qué? adjunto (si se repite)", "Acciones definidas y cerradas"] },
+  C: { nombre: "Accidente bajo potencial / STP bajo potencial", reporte: "Boletín preliminar (Reporte Flash, 24 h)", investigacion: "Investigación formato INDEMIN", destinatarios: ["Supervisor / Jefe de terreno", "Jefatura SSO INDEMIN", "Gerencia de Operaciones"],
+    cierre: ["Informe de investigación adjunto", "Causa raíz identificada", "Plan de acción verificado"] },
+  D: { nombre: "Accidente CTP bajo potencial", reporte: "Flash ejecutivo (24 h)", investigacion: "Informe de investigación de accidente con lesión", destinatarios: ["Jefatura SSO INDEMIN", "Gerencia de Operaciones", "Comité Paritario"],
+    cierre: ["Informe de investigación adjunto", "Causa raíz identificada", "DIAT adjunta", "Días perdidos y alta médica registrados", "Plan de acción verificado"] },
+  E: { nombre: "Alto potencial (con lesión o daño material)", reporte: "Flash ejecutivo AAP + boletín preliminar (24 h)", investigacion: "Comisión investigadora (Jefatura SSO, supervisor, Comité Paritario) con análisis de causa raíz", destinatarios: ["Gerencia General (revisa y aprueba)", "Jefatura SSO INDEMIN", "Comité Paritario"],
+    cierre: ["Informe de investigación aprobado por Gerencia General", "Causa raíz identificada", "DIAT y alta médica (si hubo lesión)", "Eficacia de las acciones verificada", "Lección aprendida difundida"] },
+  nota: "Mandante del contrato: copia solo si el contrato lo exige."
+};
+/* Categoría A–E calculada desde clasificación, potencialidad, daño material y tiempo perdido */
+function categoria(i) {
+  if (!i || !i.secundaria) return "";
+  var acc = EHS.isAcc(i) || (i.principal === "Medio ambiente" && !EHS.isHall(i));
+  if (EHS.potencial(i) === "Alto Potencial" && (acc || i.danoMaterial === "Sí")) return "E";
+  if (EHS.isHall(i)) return "A";
+  if (EHS.isCuasi(i)) return "B";
+  if (!acc) return "";
+  var t = String(i.tipoLesion || "");
+  if (+i.diasPerdidos > 0 || /CTP|con tiempo perdido/i.test(t) || t === "Fatal") return "D";
+  return "C";
+}
+/* Requisitos de cierre faltantes: checklist de la categoría + acciones abiertas */
+function faltantesCierre(i) {
+  var c = categoria(i), ck = i.cierreChecklist || {}, out = [];
+  if (!c) out.push("categoría (complete la clasificación)");
+  else GUIA[c].cierre.forEach(function (t) { if (!ck[t]) out.push(t); });
+  var open = (i.plan || []).filter(function (a) { return (String(a.accion || "").trim() || String(a.resp || "").trim()) && a.estado !== "Cerrada"; }).length;
+  if (open) out.push(open + (open > 1 ? " acciones del plan abiertas" : " acción del plan abierta"));
+  return out;
+}
 
 /* ===== Núcleo: catálogos, estado, utilidades ===== */
 /* Listas configurables (panel Configuración); "frente" = Proyecto / faena */
@@ -661,7 +707,8 @@ var Incidentes = {
           (flags.length ? '<div class="x-flags" style="margin-top:6px">' + flags.join("") + "</div>" : "") + "</th>" +
           '<td data-label="Reportador">' + esc(i.repNombre || "—") + "<small>" + esc([i.repNivel, i.repContratista === "Sí" ? i.empresa : "Interno"].filter(Boolean).join(" · ")) + "</small></td>" +
           '<td data-label="Proyecto / faena">' + esc(i.frente || "—") + "<small>" + esc([i.mandante, i.area].filter(Boolean).join(" · ")) + "</small></td>" +
-          '<td data-label="Clasificación">' + esc(i.principal || "—") + "<small>" + esc([i.secundaria, EHS.conSeveridad(i) && i.sevReal ? "Severidad " + i.sevReal : "", EHS.conSeveridad(i) && i.lesionado === "Sí" ? "Con lesionado" : ""].filter(Boolean).join(" · ")) + "</small></td>" +
+          '<td data-label="Clasificación">' + esc(i.principal || "—") + "<small>" + esc([i.secundaria, EHS.conSeveridad(i) && i.sevReal ? "Severidad " + i.sevReal : "", EHS.conSeveridad(i) && i.lesionado === "Sí" ? "Con lesionado" : ""].filter(Boolean).join(" · ")) + "</small>" +
+          (categoria(i) ? '<div class="x-flags" style="margin-top:6px"><span class="x-flag" title="' + esc(GUIA[categoria(i)].nombre) + '">Cat. ' + categoria(i) + "</span></div>" : "") + "</td>" +
           '<td data-label="Potencialidad">' + EHS.badge(EHS.potencial(i)) + "</td>" +
           '<td data-label="Riesgo / control">' + esc(i.riesgo || "—") + (i.control ? "<small>" + esc(i.control) + "</small>" : "") + "</td>" +
           '<td data-label="Estado"><span class="chip' + (i.estado === "Cerrado" ? "" : " chip--solid") + '">' + esc(i.estado) + "</span></td>" +
@@ -774,7 +821,9 @@ var Incidentes = {
       card("s-img", I.image, "Imágenes", "Adjunte las evidencias · JPG o PNG, máximo 2 MB cada una", '<div class="x-imgs" id="f-imgs"></div>') +
       card("s-seg", I.list, "Seguimiento INDEMIN", "Estado del reporte y plan de acción (uso interno, opcional)",
         '<div class="x-grid" id="f-lt"></div>' +
-        '<div class="x-grid">' + fld("Estado del reporte", sel("estado", CAT.estado, false)) + fld("Enfermedad profesional", '<select name="enfermedadProfesional">' + optsVL(EP_OPTS, i.enfermedadProfesional || "No") + "</select>") + '</div><div class="x-plan" id="f-plan"></div>' +
+        '<div id="f-guia"></div>' +
+        '<div class="x-grid">' + fld("Estado del reporte", sel("estado", CAT.estado, false)) + fld("Enfermedad profesional", '<select name="enfermedadProfesional">' + optsVL(EP_OPTS, i.enfermedadProfesional || "No") + "</select>") + '</div>' +
+        '<p class="x-cierre-msg" id="f-cierre-msg" role="alert" hidden></p><div class="x-plan" id="f-plan"></div>' +
         '<div><button class="btn" type="button" data-act="addplan">+ Agregar acción</button></div>') +
       '<div class="x-errbox" id="f-errors" tabindex="-1" role="alert" hidden></div>' +
       '<div class="x-actions"><button class="btn x-btn-strong" type="submit">Enviar incidente</button>' +
@@ -785,7 +834,32 @@ var Incidentes = {
     $("#inc-f").addEventListener("submit", function (e) { e.preventDefault(); Incidentes.save(); });
     H.renderSev(); H.renderPot(); H.renderRisk(); H.renderImgs();
     H.renderLT(); H.renderPlan();
+    H.wasClosed = !H.isNew && i.estado === "Cerrado";
+    H.guiaCat = null;
     H.updateFlags();
+  },
+  /* Panel "Guía de reportabilidad" según la categoría calculada */
+  renderGuia: function () {
+    var H = Incidentes, i = H.editing, box = $("#f-guia"), c = categoria(i);
+    if (!box) return;
+    if (c === H.guiaCat) return;
+    H.guiaCat = c;
+    if (!c) { box.innerHTML = '<div class="x-guia"><h4>Guía de reportabilidad</h4><p class="x-status">Complete la clasificación y la potencialidad para calcular la categoría (A–E).</p></div>'; return; }
+    var g = GUIA[c], ck = i.cierreChecklist || {};
+    box.innerHTML = '<div class="x-guia" aria-label="Guía de reportabilidad, categoría ' + c + '"><h4>Guía de reportabilidad · Categoría ' + c + ' <span class="x-cat">' + c + "</span> " + esc(g.nombre) + "</h4>" +
+      "<dl><dt>Reporte</dt><dd>" + esc(g.reporte) + "</dd><dt>Investigación</dt><dd>" + esc(g.investigacion) + "</dd><dt>Destinatarios</dt><dd>" + esc(g.destinatarios.join(" · ")) + "</dd></dl>" +
+      '<div><p class="x-status">Requisitos de cierre</p><ul>' + g.cierre.map(function (t, k) {
+        return '<li><label class="x-check"><input type="checkbox" data-cl="' + k + '"' + (ck[t] ? " checked" : "") + " /> " + esc(t) + "</label></li>";
+      }).join("") + "</ul></div>" +
+      '<p class="fineprint">' + esc(GUIA.nota) + "</p></div>";
+  },
+  checkCierre: function () {
+    var H = Incidentes, i = H.editing, m = $("#f-cierre-msg");
+    if (!m) return [];
+    var miss = i.estado === "Cerrado" && !H.wasClosed ? faltantesCierre(i) : [];
+    m.hidden = !miss.length;
+    m.textContent = miss.length ? "Faltan requisitos de cierre: " + miss.join(" · ") : "";
+    return miss;
   },
   secOpts: function () {
     var i = Incidentes.editing;
@@ -899,6 +973,7 @@ var Incidentes = {
     if (h != null && h < 0) out.push('<span class="x-flag x-flag--red">Reporte anterior al evento</span>');
     $("#f-flags").innerHTML = out.join("");
     var res = $("#f-pot-res"); if (res) res.innerHTML = EHS.badge(p);
+    Incidentes.renderGuia(); Incidentes.checkCierre();
   },
   onInput: function (e) {
     var t = e.target;
@@ -909,6 +984,16 @@ var Incidentes = {
       var k = +t.closest(".x-plan-row").dataset.k;
       i.plan[k][t.dataset.p] = t.value;
       if (e.type === "change" && (t.dataset.p === "fecha" || t.dataset.p === "estado")) Incidentes.renderPlan();
+      Incidentes.checkCierre();
+      return;
+    }
+    if (t.dataset.cl != null) {
+      var cg = GUIA[categoria(i)];
+      if (cg && e.type === "change") {
+        var txt = cg.cierre[+t.dataset.cl], ck = i.cierreChecklist = i.cierreChecklist || {};
+        if (t.checked) ck[txt] = true; else delete ck[txt];
+        Incidentes.checkCierre();
+      }
       return;
     }
     if (t.dataset.img != null) { if (e.type === "change") Incidentes.loadImg(t); return; }
@@ -1006,6 +1091,11 @@ var Incidentes = {
       return;
     }
     box.hidden = true;
+    if (Incidentes.checkCierre().length) {
+      $("#f-status").textContent = "No se puede cerrar: faltan requisitos de cierre.";
+      var cm = $("#f-cierre-msg"); cm.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     if (!EHS.conSeveridad(i)) { i.sevReal = ""; i.lesionado = ""; i.danoMaterial = ""; }
     if (!LT.aplica(i)) { i.tipoLesion = ""; i.tratMedico = ""; i.diasPerdidos = ""; i.fechaAlta = ""; i.diat = ""; }
     else { if (LT.code(i) !== "STP") i.tratMedico = ""; if (LT.code(i) !== "CTP") i.diasPerdidos = ""; }
@@ -1056,7 +1146,8 @@ var Flash = {
     Flash.folio = i.folio;
     var sub = [i.titulo, i.frente, i.mandante && i.mandante !== "Por definir" ? "Compañía: " + i.mandante : ""].filter(Boolean).join(" · ") || "Reportabilidad SSO · INDEMIN";
     var txt = [["¿Qué ocurrió?", i.queOcurrio], ["¿Por qué pudo haber ocurrido?", i.porQue], ["¿Qué impacto hubo?", i.impacto]];
-    $("#flash-body").innerHTML = "<header><h2>Reporte Flash · " + esc(i.folio) + "</h2><p>" + esc(sub) + "</p></header>" +
+    var cat = categoria(i), fmt = cat ? "Categoría " + cat + " · " + GUIA[cat].reporte : "Categoría pendiente (complete la clasificación)";
+    $("#flash-body").innerHTML = "<header><h2>Reporte Flash · " + esc(i.folio) + "</h2><p>" + esc(fmt) + "</p><p>" + esc(sub) + "</p></header>" +
       '<div class="x-flags">' + EHS.badge(pot) + (Rules.flashTarde(i) ? '<span class="x-flag x-flag--warn">Flash fuera de plazo</span>' : "") + (EHS.critico(i.control) ? '<span class="chip chip--solid">Control crítico</span>' : "") + (late.length ? '<span class="x-flag x-flag--red">' + late.length + " acción(es) vencida(s)</span>" : "") + "</div>" +
       "<dl>" + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>" +
       txt.map(function (t) { return "<h3>" + t[0] + "</h3><p>" + esc(t[1] || "—") + "</p>"; }).join("") +
@@ -1064,7 +1155,7 @@ var Flash = {
       (imgs.length ? '<h3>Imágenes</h3><div class="x-thumbs">' + imgs.map(function (m, k) { return '<img src="' + esc(m.data) + '" alt="Evidencia ' + (k + 1) + '" />'; }).join("") + "</div>" : "") +
       "<h3>Plan de acción</h3>" + (plan.length ? "<ul style=\"padding-left:18px\">" + (i.plan.map(function (a, k) { return "<li" + (Rules.vencida(a) ? ' class="x-late"' : "") + ">" + esc(plan[k]) + "</li>"; }).join("")) + "</ul>" : "<p>—</p>") +
       '<p class="fineprint">Generado ' + fmtDT(toLocalInput(new Date())) + ". Formato EHS del mandante; el reporte oficial se carga en el sistema que defina el mandante.</p>";
-    Flash.text = title + "\n" + sub + "\n\n" + rows.map(function (r) { return r[0] + ": " + r[1]; }).join("\n") +
+    Flash.text = title + "\n" + fmt + "\n" + sub + "\n\n" + rows.map(function (r) { return r[0] + ": " + r[1]; }).join("\n") +
       txt.map(function (t) { return "\n\n" + t[0].toUpperCase() + "\n" + (t[1] || "—"); }).join("") +
       "\n\nPOTENCIALIDAD\n" + (qs.length ? qs.map(function (q) { return "- " + q; }).join("\n") : "—") + "\nResultado: " + (pot || "Pendiente") +
       "\n\nPLAN DE ACCIÓN\n" + (plan.length ? plan.map(function (p) { return "- " + p; }).join("\n") : "—");
