@@ -13,7 +13,6 @@
     <meta name="apple-mobile-web-app-title" content="INDEMIN SSO" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
@@ -326,6 +325,48 @@
         .x-chat { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; border: 0; }
         .x-chat-fab { right: 16px; bottom: 16px; }
       }
+      /* ===== Acceso con RUT y clave ===== */
+      .x-auth { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: #005F7F; }
+      .x-auth[hidden] { display: none; }
+      .x-auth__card { width: min(400px, 100%); display: grid; gap: 16px; padding: 28px 24px; border-radius: var(--r-l); background: #fff; color: #101820; box-shadow: var(--hark-shadow), 0 12px 32px rgb(0 0 0 / 0.25); }
+      .x-auth__card img { height: 34px; width: auto; justify-self: start; }
+      .x-auth__card h1 { font: var(--type-heading); color: #005F7F; }
+      .x-auth__sub { font: var(--type-small); color: #4b5563; margin-top: -10px; }
+      .x-auth__f { display: grid; gap: 6px; font: var(--type-label); }
+      .x-auth__f input { width: 100%; min-height: var(--tap); padding: 0 12px; border: 1px solid rgb(16 24 32 / 0.25); border-radius: var(--r-s); background: #fff; color: #101820; font: var(--type-body); }
+      .x-auth__f input:focus-visible { outline: 2px solid #FF9015; outline-offset: 1px; }
+      .x-auth__pw { position: relative; display: flex; }
+      .x-auth__pw input { padding-right: 52px; }
+      .x-auth__eye { position: absolute; right: 0; top: 0; width: var(--tap); height: 100%; border: 0; background: none; color: #4b5563; cursor: pointer; display: grid; place-items: center; }
+      .x-auth__eye svg { width: 20px; height: 20px; }
+      .x-auth__go { min-height: var(--tap); border: 0; border-radius: var(--r-pill); background: #005F7F; color: #fff; font: var(--type-label); font-weight: var(--weight-medium); cursor: pointer; }
+      .x-auth__go:hover:not(:disabled) { background: #004A63; }
+      .x-auth__go:disabled { opacity: 0.7; cursor: progress; }
+      .x-auth__help { font: var(--type-caption); color: #4b5563; }
+      .x-auth__err { font: var(--type-small); color: #B42318; min-height: 0; }
+      .x-auth__err:empty { display: none; }
+      .x-auth__msg { font: var(--type-small); color: #101820; padding: 10px 12px; border-radius: var(--r-s); background: #E6EFF2; }
+      .x-auth__msg:empty { display: none; }
+      .x-user { position: relative; flex: none; }
+      .x-user[hidden] { display: none; }
+      .x-user__btn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 12px 0 5px; border: 1.5px solid rgb(255 255 255 / 0.55); border-radius: var(--r-pill); background: transparent; color: #fff; font: var(--type-label); cursor: pointer; white-space: nowrap; }
+      .x-user__btn:hover { border-color: #fff; }
+      .x-user__ini { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #005F7F; font: var(--type-caption); font-weight: var(--weight-bold); }
+      .x-user__menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; min-width: 220px; display: grid; gap: 4px; padding: 12px; border: 1px solid var(--stroke-primary); border-radius: var(--r-m); background: var(--fill-primary-on); color: var(--text-primary); box-shadow: var(--hark-shadow); }
+      .x-user__menu[hidden] { display: none; }
+      .x-user__menu p { font: var(--type-caption); color: var(--text-secondary); }
+      .x-user__menu p strong { font: var(--type-label); color: var(--text-primary); display: block; }
+      .x-user__menu hr { border: 0; border-top: 1px solid var(--stroke-secondary); margin: 6px 0; }
+      .x-user__menu button { min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--r-s); background: none; color: var(--text-primary); font: var(--type-label); text-align: left; cursor: pointer; }
+      .x-user__menu button:hover { background: var(--fill-tertiary); }
+      .x-pw { width: min(420px, calc(100vw - 24px)); }
+      .x-pw form { display: grid; gap: 14px; padding: 20px; }
+      .x-pw h2 { font: var(--type-heading); }
+      .x-pw .x-auth__f input { border-color: var(--stroke-primary); background: var(--fill-primary-on); color: var(--text-primary); }
+      .x-pw .x-auth__err { color: var(--fill-system-red); }
+      .x-pw__bar { display: flex; gap: 8px; justify-content: flex-end; }
+      .x-toast { position: fixed; left: 50%; bottom: 24px; z-index: 3100; transform: translateX(-50%); padding: 12px 18px; border-radius: var(--r-pill); background: #101820; color: #fff; font: var(--type-label); box-shadow: var(--hark-shadow); }
+      .x-toast[hidden] { display: none; }
     </style>
   </head>
   <body>
@@ -334,6 +375,16 @@
         <button class="x-homebtn" type="button" id="home-btn" aria-label="Volver al menú" title="Menú" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></button>
         <span class="x-modname" id="mod-name" hidden></span>
         <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch to dark theme"></button>
+        <div class="x-user" id="user-chip" hidden>
+          <button class="x-user__btn" type="button" id="user-btn" aria-haspopup="true" aria-expanded="false" aria-controls="user-menu"><span class="x-user__ini" id="user-ini"></span><span id="user-name"></span></button>
+          <div class="x-user__menu" id="user-menu" hidden>
+            <p>RUT <strong id="user-rut"></strong></p>
+            <p>Rol <strong id="user-rol"></strong></p>
+            <hr />
+            <button type="button" id="user-pw">Cambiar clave</button>
+            <button type="button" id="user-out">Cerrar sesión</button>
+          </div>
+        </div>
       </header>
       <main class="main">
         <header class="x-brandbar">
@@ -363,6 +414,40 @@
         >
       </footer>
     </div>
+
+    <div class="x-auth" id="auth-ov" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+      <form class="x-auth__card" id="auth-form" novalidate>
+        <img src="indemin-logo.png" alt="INDEMIN" width="997" height="222" />
+        <h1 id="auth-title">Reportabilidad SSO · INDEMIN</h1>
+        <p class="x-auth__sub">Ingrese con su RUT y clave</p>
+        <p class="x-auth__msg" id="auth-msg"></p>
+        <label class="x-auth__f">RUT
+          <input id="auth-rut" name="username" type="text" inputmode="text" autocomplete="username" placeholder="12.345.678-9" maxlength="12" required />
+        </label>
+        <label class="x-auth__f">Clave
+          <span class="x-auth__pw">
+            <input id="auth-clave" name="password" type="password" autocomplete="current-password" required />
+            <button class="x-auth__eye" type="button" id="auth-eye" aria-label="Mostrar clave" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </span>
+        </label>
+        <p class="x-auth__err" id="auth-err" role="alert"></p>
+        <button class="x-auth__go" type="submit" id="auth-go">Ingresar</button>
+        <p class="x-auth__help">Primer ingreso: la clave que escriba quedará registrada como su clave (mínimo 8 caracteres).</p>
+      </form>
+    </div>
+
+    <dialog class="x-dialog x-pw" id="pw-dialog" aria-labelledby="pw-title">
+      <form id="pw-form" novalidate>
+        <h2 id="pw-title">Cambiar clave</h2>
+        <label class="x-auth__f">Clave actual <input id="pw-actual" type="password" autocomplete="current-password" required /></label>
+        <label class="x-auth__f">Clave nueva <input id="pw-nueva" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <label class="x-auth__f">Repetir clave nueva <input id="pw-rep" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <p class="x-auth__err" id="pw-err" role="alert"></p>
+        <div class="x-pw__bar"><button class="btn" type="button" id="pw-cancel">Cancelar</button><button class="btn x-btn-strong" type="submit" id="pw-go">Guardar clave</button></div>
+      </form>
+    </dialog>
+
+    <div class="x-toast" id="x-toast" role="status" aria-live="polite" hidden></div>
 
     <dialog class="x-dialog" id="flash-dialog" aria-label="Reporte Flash">
       <div class="x-dialog-bar">
@@ -2369,7 +2454,7 @@ var Demo = {
       $("#demo-text").innerHTML = "<strong>" + n + " incidentes y " + nw + " procesos WRAC de ejemplo</strong> (ago–nov 2026) y HH de nov 2026. Bórrelos antes de registrar datos reales.";
       $("#demo-btn").textContent = "Borrar datos de ejemplo";
     } else {
-      $("#demo-text").textContent = "Sin datos de ejemplo. Los datos se guardan automáticamente en este equipo cuando abres la app descargada; en la vista previa respalda con Exportar JSON.";
+      $("#demo-text").textContent = "Sin datos de ejemplo. Datos protegidos: acceso con RUT y clave.";
       $("#demo-btn").textContent = "Cargar datos de ejemplo";
     }
   }
@@ -2538,6 +2623,151 @@ var AutoSave = {
     AutoSave.status();
   }
 };
+/* ===== Acceso con RUT y clave ===== */
+var Auth = {
+  KEY: "indemin-sso-auth",
+  ls: function (v) {
+    try {
+      if (v === undefined) return JSON.parse(localStorage.getItem(Auth.KEY) || "null");
+      if (v === null) localStorage.removeItem(Auth.KEY); else localStorage.setItem(Auth.KEY, JSON.stringify(v));
+    } catch (e) { return null; }
+  },
+  data: function () { var d = Auth.ls(); return d && typeof d === "object" ? d : null; },
+  token: function () { var d = Auth.data(); return (d && d.token) || ""; },
+  user: function () { var d = Auth.data(); return (d && d.user) || null; },
+  isAdmin: function () { var u = Auth.user(); return !!(u && u.rol === "admin"); },
+  set: function (j) {
+    var prev = Auth.data() || {};
+    Auth.ls({ token: (j && j.token) || prev.token || "", user: (j && j.user) || prev.user || null });
+    Auth.paint();
+  },
+  logout: function (msg) {
+    Auth.ls(null);
+    Sync.loaded = false; Sync.busy = false; Sync.again = false;
+    Auth.paint();
+    Auth.show(msg || "");
+  },
+  /* RUT: limpia, formatea 12.345.678-9 y valida dígito verificador (módulo 11) */
+  clean: function (v) { return String(v || "").toUpperCase().replace(/[^0-9K]/g, "").replace(/^0+/, ""); },
+  fmt: function (v) {
+    var c = Auth.clean(v).slice(0, 9);
+    if (c.length < 2) return c;
+    var b = c.slice(0, -1).replace(/K/g, ""), dv = c.slice(-1);
+    return b.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + dv;
+  },
+  valid: function (v) {
+    var c = Auth.clean(v);
+    if (c.length < 2) return false;
+    var b = c.slice(0, -1), dv = c.slice(-1), s = 0, m = 2;
+    if (!/^\d+$/.test(b)) return false;
+    for (var i = b.length - 1; i >= 0; i--) { s += +b[i] * m; m = m === 7 ? 2 : m + 1; }
+    var r = 11 - (s % 11), exp = r === 11 ? "0" : r === 10 ? "K" : String(r);
+    return dv === exp;
+  },
+  toast: function (t) {
+    var e = $("#x-toast"); if (!e) return;
+    e.textContent = t; e.hidden = false;
+    clearTimeout(Auth._tt); Auth._tt = setTimeout(function () { e.hidden = true; }, 3500);
+  },
+  lock: function (on) {
+    Array.prototype.forEach.call(document.body.children, function (n) {
+      if (n.id === "auth-ov" || n.id === "x-toast" || n.tagName === "SCRIPT") return;
+      if (on) n.setAttribute("inert", ""); else n.removeAttribute("inert");
+    });
+  },
+  show: function (msg) {
+    var ov = $("#auth-ov");
+    Array.prototype.forEach.call(document.querySelectorAll("dialog[open]"), function (d) { try { d.close(); } catch (e) {} });
+    $("#auth-msg").textContent = msg || "";
+    $("#auth-err").textContent = "";
+    $("#auth-clave").value = "";
+    ov.hidden = false; Auth.lock(true);
+    setTimeout(function () { Auth.lock(true); var r = $("#auth-rut"); (r.value ? $("#auth-clave") : r).focus(); }, 0);
+  },
+  hide: function () { $("#auth-ov").hidden = true; Auth.lock(false); },
+  paint: function () {
+    var u = Auth.user(), chip = $("#user-chip");
+    if (!chip) return;
+    if (!Auth.token() || !u) { chip.hidden = true; $("#user-menu").hidden = true; return; }
+    var words = String(u.nombre || "").trim().split(/\s+/).filter(Boolean);
+    $("#user-ini").textContent = ((words[0] || "?")[0] + (words[1] ? words[1][0] : "")).toUpperCase();
+    $("#user-name").textContent = words[0] || u.rut || "";
+    $("#user-rut").textContent = Auth.fmt(u.rut || "") || "—";
+    $("#user-rol").textContent = u.rol === "admin" ? "Administrador" : "Usuario";
+    $("#user-btn").setAttribute("aria-label", "Usuario: " + (u.nombre || u.rut || ""));
+    chip.hidden = false;
+  },
+  menu: function (open) {
+    var m = $("#user-menu"); m.hidden = !open;
+    $("#user-btn").setAttribute("aria-expanded", open ? "true" : "false");
+  },
+  login: function (e) {
+    e.preventDefault();
+    var rutEl = $("#auth-rut"), cl = $("#auth-clave"), err = $("#auth-err"), go = $("#auth-go");
+    var rut = Auth.fmt(rutEl.value), clave = cl.value;
+    rutEl.value = rut; err.textContent = "";
+    if (!Auth.valid(rut)) { err.textContent = "El RUT no es válido. Revise el dígito verificador."; rutEl.focus(); return; }
+    if (!clave) { err.textContent = "Escriba su clave."; cl.focus(); return; }
+    go.disabled = true; go.textContent = "Ingresando…";
+    fetch(Sync.API, { method: "POST", body: JSON.stringify({ action: "login", rut: rut, clave: clave }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        go.disabled = false; go.textContent = "Ingresar";
+        if (!j || !j.ok || !j.token) { err.textContent = (j && j.error) || "No fue posible ingresar."; return; }
+        Auth.set(j); cl.value = ""; $("#auth-msg").textContent = "";
+        Auth.hide();
+        if (j.primerIngreso) Auth.toast("Clave registrada");
+        Sync.connect(true);
+      })
+      .catch(function () { go.disabled = false; go.textContent = "Ingresar"; err.textContent = "No hay conexión con el servidor. Intente nuevamente."; });
+  },
+  changePw: function (e) {
+    e.preventDefault();
+    var a = $("#pw-actual").value, n = $("#pw-nueva").value, r = $("#pw-rep").value, err = $("#pw-err"), go = $("#pw-go");
+    err.textContent = "";
+    if (!a) { err.textContent = "Escriba su clave actual."; return; }
+    if (n.length < 8) { err.textContent = "La clave nueva debe tener al menos 8 caracteres."; return; }
+    if (n !== r) { err.textContent = "Las claves nuevas no coinciden."; return; }
+    go.disabled = true; go.textContent = "Guardando…";
+    fetch(Sync.API, { method: "POST", body: JSON.stringify({ action: "cambiarClave", token: Auth.token(), actual: a, nueva: n }) })
+      .then(function (res) { return res.json(); })
+      .then(function (j) {
+        go.disabled = false; go.textContent = "Guardar clave";
+        if (j && j.code === "auth") { Auth.logout("Su sesión venció. Ingrese nuevamente."); return; }
+        if (!j || !j.ok) { err.textContent = (j && j.error) || "No fue posible cambiar la clave."; return; }
+        Auth.set(j); $("#pw-dialog").close(); Auth.toast("Clave actualizada");
+      })
+      .catch(function () { go.disabled = false; go.textContent = "Guardar clave"; err.textContent = "No hay conexión con el servidor."; });
+  },
+  init: function () {
+    var rut = $("#auth-rut"), cl = $("#auth-clave"), eye = $("#auth-eye"), dlg = $("#pw-dialog");
+    rut.addEventListener("input", function () { rut.value = Auth.fmt(rut.value); });
+    eye.addEventListener("click", function () {
+      var show = cl.type === "password"; cl.type = show ? "text" : "password";
+      eye.setAttribute("aria-pressed", show ? "true" : "false"); eye.setAttribute("aria-label", show ? "Ocultar clave" : "Mostrar clave");
+    });
+    $("#auth-form").addEventListener("submit", Auth.login);
+    $("#user-btn").addEventListener("click", function (ev) { ev.stopPropagation(); Auth.menu($("#user-menu").hidden); });
+    document.addEventListener("click", function (ev) { if (!ev.target.closest("#user-chip")) Auth.menu(false); });
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("#user-menu").hidden) { Auth.menu(false); $("#user-btn").focus(); } });
+    $("#user-pw").addEventListener("click", function () {
+      Auth.menu(false); $("#pw-form").reset(); $("#pw-err").textContent = "";
+      dlg.showModal(); $("#pw-actual").focus();
+    });
+    $("#pw-cancel").addEventListener("click", function () { dlg.close(); });
+    $("#pw-form").addEventListener("submit", Auth.changePw);
+    $("#user-out").addEventListener("click", function () {
+      Auth.menu(false);
+      try { localStorage.removeItem("indemin-sso-chat"); } catch (e) {}
+      if (window.Chat) { Chat.msgs = []; Chat.err = null; if (Chat.el && Chat.el.list) Chat.render(); }
+      Auth.logout();
+    });
+    var u = Auth.user(); if (u && u.rut) rut.value = Auth.fmt(u.rut);
+    Auth.paint();
+    if (!Auth.token()) Auth.show("");
+  }
+};
+
 /* ===== Base central compartida (Google Sheets vía Apps Script) ===== */
 var Sync = {
   API: "https://script.google.com/macros/s/AKfycbwD_ddYHQFP3UbP-qTafvJMsZN_zeSNoQKdIxa8LoFGXljdb01SjshqcnN4hgWUYGCB3g/exec",
@@ -2578,16 +2808,25 @@ var Sync = {
   },
   get: function () {
     var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
-    return fetch(Sync.API + "?action=list", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+    return fetch(Sync.API, { method: "POST", cache: "no-store", body: JSON.stringify({ action: "list", token: Auth.token() }), signal: ctl ? ctl.signal : undefined })
       .then(function (res) { return res.json(); })
-      .then(function (j) { clearTimeout(t); if (!j || !j.ok) throw new Error("respuesta inválida"); return Sync.fromServer(j.data); },
+      .then(function (j) {
+        clearTimeout(t);
+        if (j && j.code === "auth") { Auth.logout("Su sesión venció. Ingrese nuevamente."); var ea = new Error(j.error || "sesión vencida"); ea.code = "auth"; throw ea; }
+        if (!j || !j.ok) throw new Error("respuesta inválida");
+        return Sync.fromServer(j.data);
+      },
         function (e) { clearTimeout(t); throw e; });
   },
   /* Sin cabecera Content-Type: se envía como texto plano y evita el preflight CORS */
   post: function (body) {
+    body = Object.assign({}, body, { token: Auth.token() });
     return fetch(Sync.API, { method: "POST", body: JSON.stringify(body) })
       .then(function (res) { return res.json(); })
-      .then(function (j) { if (!j || !j.ok) throw new Error("rechazado"); });
+      .then(function (j) {
+        if (j && j.code === "auth") Auth.logout("Su sesión venció. Ingrese nuevamente.");
+        if (!j || !j.ok) { var e = new Error((j && j.error) || "rechazado"); e.code = j && j.code; e.error = j && j.error; throw e; }
+      });
   },
   save: function () { Sync.ls(Sync.PKEY, Sync.queue); Sync.ls(Sync.SKEY, Sync.snap); },
   editing: function () {
@@ -2605,9 +2844,10 @@ var Sync = {
   },
   /* Envía, en orden, las altas/cambios/bajas respecto de lo que tiene el servidor */
   push: function (retry) {
+    if (!Auth.token()) return;
     if (!Sync.snap) return;
     if (Sync.busy) { Sync.again = true; return; }
-    var ops = Sync.diff(), i = 0;
+    var ops = Sync.diff(), i = 0, skipped = false;
     Sync.queue = ops; Sync.save();
     if (!ops.length && !Sync.offline) Sync.when = Sync.when || new Date();
     if (!Sync.loaded || !ops.length || (Sync.offline && !retry)) { Sync.status(); return; }
@@ -2618,17 +2858,31 @@ var Sync = {
       if (ok && again) Sync.push();
     }
     (function next() {
-      if (i >= ops.length) return done(true);
+      if (i >= ops.length) {
+        done(true);
+        if (skipped) { var n = Sync.note; Sync.raw = null; Sync.connect(true); if (n) { Sync.note = n; Sync.status(); } }
+        return;
+      }
       var o = ops[i];
       Sync.post(o.action === "upsert" ? { action: "upsert", collection: o.collection, id: o.id, data: JSON.parse(o.s) } : { action: "delete", collection: o.collection, id: o.id })
         .then(function () {
           if (o.action === "upsert") Sync.snap[o.collection][o.id] = o.s; else delete Sync.snap[o.collection][o.id];
           Sync.queue = ops.slice(++i); Sync.save(); next();
-        }, function () { done(false); });
+        }, function (e) {
+          var c = e && e.code;
+          if (c === "permiso" || c === "validacion") {
+            /* Rechazado por el servidor: se descarta el cambio y luego se restaura la versión del servidor */
+            if (o.action === "upsert") Sync.snap[o.collection][o.id] = o.s; else delete Sync.snap[o.collection][o.id];
+            skipped = true; Sync.note = (e && (e.error || e.message)) || "cambio rechazado por el servidor";
+            Sync.queue = ops.slice(++i); Sync.save(); next();
+          } else if (c === "auth") { Sync.busy = false; Sync.status(); }
+          else done(false);
+        });
     })();
   },
   /* Lee la base central; el servidor manda salvo en registros con cambios locales pendientes */
   connect: function (force) {
+    if (!Auth.token()) return;
     if (Sync.busy) { if (force) { Sync.note = "actualización en curso"; Sync.status(); } return; }
     if (Sync.editing()) { if (force) { Sync.note = "termina la edición abierta para actualizar"; Sync.status(); } return; }
     if (!force && document.hidden) return;
@@ -2645,7 +2899,7 @@ var Sync = {
       if (first) { State.mes = toDateInput(new Date()).slice(0, 7); State.corte = toDateInput(new Date()); }
       if (first || changed) App.refresh();
       Sync.push(true);
-    }, function () { Sync.busy = false; Sync.offline = true; Sync.again = false; Sync.status(); });
+    }, function (e) { Sync.busy = false; Sync.again = false; if (!(e && e.code === "auth")) Sync.offline = true; Sync.status(); });
   },
   merge: function (srv, rawS) {
     var cur = Sync.records(), cs = Sync.strs(cur), out = Sync.empty(), taken = Sync.empty();
@@ -2700,10 +2954,11 @@ var Sync = {
     window.addEventListener("online", function () { if (Sync.loaded) Sync.push(true); else Sync.connect(false); });
     if (Sync.snap) App.refresh();
     Sync.status();
-    Sync.connect(true);
+    if (Auth.token()) Sync.connect(true);
   }
 };
 AutoSave.init();
+Auth.init();
 Sync.init();
 
 /* ===== Asistente SSO (IA) ===== */
@@ -2747,11 +3002,12 @@ var Chat = {
     Chat.err = null;
     if (navigator.onLine === false) { Chat.err = { text: "El asistente necesita conexión a internet", retry: true }; Chat.render(); return; }
     Chat.busy = true; Chat.render();
-    var body = { action: "chat", messages: Chat.msgs.slice(-12).map(function (m) { return { role: m.role, text: m.text }; }) };
+    var body = { action: "chat", token: Auth.token(), messages: Chat.msgs.slice(-12).map(function (m) { return { role: m.role, text: m.text }; }) };
     fetch(Sync.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         Chat.busy = false;
+        if (j && j.code === "auth") { Chat.err = { text: "Su sesión venció. Ingrese nuevamente.", retry: true }; Chat.render(); Auth.logout("Su sesión venció. Ingrese nuevamente."); return; }
         if (j && j.ok) { Chat.msgs.push({ role: "model", text: String(j.text || "") }); Chat.save(); }
         else Chat.err = { text: "No pude conectar con el asistente: " + ((j && j.error) || "respuesta no válida"), retry: true };
         Chat.render();
@@ -2810,7 +3066,6 @@ var Chat = {
 };
 Chat.init();
     </script>
-      <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
-
+        <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
 </body>
 </html>
