@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="INDEMIN SSO" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
@@ -405,6 +405,7 @@
         <section class="section" id="mod-dashboard" hidden></section>
         <section class="section" id="mod-incidentes" hidden></section>
         <section class="section" id="mod-wrac" hidden></section>
+        <section class="section" id="mod-expedientes" hidden></section>
       </main>
       <footer class="foot">
         <p>INDEMIN S.A. · Calle Limache 3405, Of. 115, El Salto, Viña del Mar · <a class="link" href="mailto:contacto@indemin.cl">contacto@indemin.cl</a> · Metodología WRAC basada en PG-SSO-002 Rev.2 (estándar de mandante minero)</p>
@@ -708,7 +709,7 @@ var MODULES = [];
 var App = {
   current: null,
   register: function (m) { MODULES.push(m); },
-  TITLES: { incidentes: "Reporte de Incidentes", wrac: "WRAC", dashboard: "Dashboard" },
+  TITLES: { incidentes: "Reporte de Incidentes", wrac: "WRAC", dashboard: "Dashboard", expedientes: "Expedientes" },
   HOME: "inicio",
   idFromHash: function () {
     var h = (location.hash || "").replace(/^#/, "");
@@ -728,6 +729,7 @@ var App = {
   },
   show: function (id, fromHistory) {
     if (!MODULES.some(function (m) { return m.id === id; })) id = App.HOME;
+    if (id === "expedientes" && Exp.authReady() && !Exp.ok()) { Auth.toast("El expediente es solo para SSO y supervisores"); id = App.HOME; }
     var prev = App.current;
     App.current = id;
     MODULES.forEach(function (m) {
@@ -835,6 +837,7 @@ var Incidentes = {
           '<td data-label="Riesgo / control">' + esc(i.riesgo || "—") + (i.control ? "<small>" + esc(i.control) + "</small>" : "") + "</td>" +
           '<td data-label="Estado"><span class="chip' + (i.estado === "Cerrado" ? "" : " chip--solid") + '">' + esc(i.estado) + "</span></td>" +
           '<td><div class="x-actions"><button class="btn" type="button" data-act="flash" data-id="' + esc(i.id) + '">Reporte Flash</button>' +
+          (Exp.ok() ? '<button class="btn" type="button" data-act="exp" data-id="' + esc(i.id) + '">Expediente</button>' : "") +
           '<button class="btn x-danger" type="button" data-act="del" data-id="' + esc(i.id) + '">' + (del ? "¿Confirmar?" : "Eliminar") + "</button></div></td></tr>";
       }).join("") + "</tbody></table></div>";
   },
@@ -951,6 +954,7 @@ var Incidentes = {
       '<div class="x-actions"><button class="btn x-btn-strong" type="submit">Enviar incidente</button>' +
       '<button class="btn" type="button" data-act="cancel">Cancelar</button>' +
       (H.isNew ? "" : '<button class="btn" type="button" data-act="flash" data-id="' + esc(i.id) + '">Reporte Flash</button>') +
+      (H.isNew || !Exp.ok() ? "" : '<button class="btn" type="button" data-act="exp" data-id="' + esc(i.id) + '">Expediente</button>') +
       '<span class="x-status" id="f-status" style="align-self:center"></span></div>' +
       '<datalist id="dl-areas">' + CAT.area.map(function (a) { return '<option value="' + esc(a) + '"></option>'; }).join("") + "</datalist></form>";
     $("#inc-f").addEventListener("submit", function (e) { e.preventDefault(); Incidentes.save(); });
@@ -1151,6 +1155,7 @@ var Incidentes = {
     var act = b.dataset.act, id = b.dataset.id;
     if (act === "new") Incidentes.edit(null);
     else if (act === "cancel") { Incidentes.view = "list"; Incidentes.render(); }
+    else if (act === "exp") Exp.openFor(id);
     else if (act === "flash") {
       var rec = Incidentes.view === "form" && Incidentes.editing && Incidentes.editing.id === id ? (Incidentes.readForm(), Incidentes.editing) : State.incidentes.filter(function (x) { return x.id === id; })[0];
       if (rec) Flash.open(rec);
@@ -2481,6 +2486,7 @@ var Inicio = {
     cycle: '<path d="M38 20A15 15 0 0012 14"/><path d="M12 7v7h7"/><path d="M10 28a15 15 0 0026 6"/><path d="M36 41v-7h-7"/>',
     cap: '<path d="M4 19l20-9 20 9-20 9z"/><path d="M12 23v9c0 3 6 6 12 6s12-3 12-6v-9"/><path d="M44 19v10"/>',
     book: '<path d="M24 12c-4-3-10-4-16-3v29c6-1 12 0 16 3 4-3 10-4 16-3V9c-6-1-12 0-16 3z"/><path d="M24 12v29"/>',
+    folder: '<path d="M6 14a3 3 0 013-3h9l4 5h17a3 3 0 013 3v18a3 3 0 01-3 3H9a3 3 0 01-3-3z"/><path d="M6 21h36"/><path d="M18 29h12"/>',
     moon: '<path d="M30 8a16 16 0 1010 26A13 13 0 0130 8z"/><path d="M33 14h6l-6 6h6"/>',
     list: '<rect x="11" y="8" width="26" height="34" rx="3"/><path d="M17 17h14M17 25h14M17 33h9"/><circle cx="34" cy="36" r="5"/><path d="M38 40l3 3"/>',
     chat: '<path d="M8 12a4 4 0 014-4h24a4 4 0 014 4v16a4 4 0 01-4 4H20l-8 7v-7a4 4 0 01-4-4z"/><path d="M16 18h16M16 24h10"/>'
@@ -2489,6 +2495,7 @@ var Inicio = {
     { mod: "incidentes", name: "Reporte de Incidentes", bg: "#004A63", icon: "clip" },
     { mod: "wrac", name: "WRAC", bg: "#FF9015", fg: "#101820", icon: "check" },
     { mod: "dashboard", name: "Gestión Reportabilidad", bg: "#005F7F", icon: "bars" },
+    { mod: "expedientes", name: "Expedientes", bg: "#004A63", icon: "folder" },
     { chat: true, name: "Asistente IA", bg: "#00799F", icon: "chat" },
     { name: "Verificaciones", bg: "#89DC65", fg: "#101820", icon: "shield" },
     { name: "Lecciones Aprendidas", bg: "#2F7590", icon: "bulb" },
@@ -2502,12 +2509,7 @@ var Inicio = {
   init: function (el) {
     el.innerHTML =
       '<div class="x-portal-band"><h2>Accesos Web Aplicaciones SSO</h2></div>' +
-      '<div class="x-portal">' + Inicio.TILES.map(function (t) {
-        var st = 'style="--tile:' + t.bg + (t.fg ? ";--tile-ink:" + t.fg : "") + '"';
-        if (t.chat) return '<button type="button" class="x-tile" ' + st + ' data-chat-open aria-label="Abrir Asistente IA">' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
-        if (t.mod) return '<button type="button" class="x-tile" ' + st + ' data-go="' + t.mod + '">' + '<span class="x-tile__badge" data-badge="' + t.mod + '" hidden></span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
-        return '<div class="x-tile x-tile--soon" ' + st + ' aria-disabled="true" role="img" aria-label="' + esc(t.name) + ', próximamente"><span class="x-tile__soon">Próximamente</span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></div>";
-      }).join("") + "</div>" +
+      Inicio.portal() +
       '<div class="pair x-portal-foot">' +
       '<div class="x-portal-note"><p>Los datos se sincronizan con la base central de INDEMIN. Use sus credenciales asignadas por el área SSO.</p></div>' +
       '<div class="x-portal-note"><h3>Soporte</h3><p><a class="link" href="mailto:contacto@indemin.cl">contacto@indemin.cl</a><br /><a class="link" href="https://www.indemin.cl" target="_blank" rel="noopener">www.indemin.cl</a></p></div>' +
@@ -2517,6 +2519,17 @@ var Inicio = {
       var b = e.target.closest && e.target.closest("[data-go]");
       if (b) { App.show(b.dataset.go); window.scrollTo(0, 0); }
     });
+  },
+  /* Grilla de accesos; se reconstruye si cambia el permiso de Expedientes */
+  portal: function () {
+    Inicio._exp = Exp.ok();
+    return '<div class="x-portal">' + Inicio.TILES.map(function (t) {
+        var st = 'style="--tile:' + t.bg + (t.fg ? ";--tile-ink:" + t.fg : "") + '"';
+        if (t.mod === "expedientes" && !Inicio._exp) return '<div class="x-tile x-tile--soon" ' + st + ' aria-disabled="true" role="img" aria-label="' + esc(t.name) + ', solo SSO y supervisores"><span class="x-tile__soon">Solo SSO y supervisores</span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></div>";
+        if (t.chat) return '<button type="button" class="x-tile" ' + st + ' data-chat-open aria-label="Abrir Asistente IA">' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
+        if (t.mod) return '<button type="button" class="x-tile" ' + st + ' data-go="' + t.mod + '">' + '<span class="x-tile__badge" data-badge="' + t.mod + '" hidden></span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
+        return '<div class="x-tile x-tile--soon" ' + st + ' aria-disabled="true" role="img" aria-label="' + esc(t.name) + ', próximamente"><span class="x-tile__soon">Próximamente</span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></div>";
+      }).join("") + "</div>";
   },
   counts: function () {
     var mes = toDateInput(new Date()).slice(0, 7), inc = State.incidentes || [];
@@ -2531,6 +2544,7 @@ var Inicio = {
     };
   },
   render: function (el) {
+    if (Exp.ok() !== Inicio._exp) { var pg = el.querySelector(".x-portal"); if (pg) pg.outerHTML = Inicio.portal(); }
     var c = Inicio.counts();
     Array.prototype.forEach.call(el.querySelectorAll("[data-badge]"), function (b) {
       var v = c[b.dataset.badge] || [0, ""];
@@ -2542,6 +2556,252 @@ var Inicio = {
   }
 };
 App.register(Inicio);
+
+/* ===== Módulo Expedientes (carpetas de evidencia por incidente) ===== */
+/* Valores exactos que espera el servidor (sin tildes) y sus títulos visibles, en el mismo orden */
+var EXP_CARPETAS = ["01 Reporte Flash", "02 Registro fotografico", "03 Investigacion", "04 DIAT y alta medica", "05 Cierre"];
+var EXP_LABELS = ["01 Reporte Flash", "02 Registro fotográfico", "03 Investigación", "04 DIAT y alta médica", "05 Cierre"];
+var EXP_MAX = 10 * 1024 * 1024;
+var EXP_ACCEPT = "image/jpeg,image/png,application/pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx";
+var EXP_MIME = {
+  ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png"
+};
+var Exp = {
+  id: "expedientes", label: "Expedientes", order: 3,
+  view: "list", q: "", incId: null, data: null, loadedFor: null, loading: false, busy: "",
+  authReady: function () { return typeof Auth !== "undefined" && !!Auth && typeof Auth.canExp === "function"; },
+  ok: function () { return Exp.authReady() && Auth.canExp(); },
+  canDel: function () { return Exp.authReady() && Auth.canExpDel(); },
+  call: function (body) {
+    return fetch(Sync.API, { method: "POST", body: JSON.stringify(Object.assign({}, body, { token: Auth.token() })) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.code === "auth") { Auth.logout("Su sesión venció. Ingrese nuevamente."); throw new Error("Su sesión venció. Ingrese nuevamente."); }
+        if (!j || !j.ok) throw new Error((j && j.error) || "No fue posible completar la operación.");
+        return j;
+      });
+  },
+  inc: function (id) { return (State.incidentes || []).filter(function (x) { return x.id === id; })[0] || null; },
+  openFor: function (id) {
+    if (!Exp.ok()) { Auth.toast("El expediente es solo para SSO y supervisores"); return; }
+    Exp.view = "detail"; Exp.incId = id; Exp.loadedFor = null; Exp.data = null; Exp.busy = "";
+    App.show("expedientes"); window.scrollTo(0, 0);
+  },
+  init: function (el) {
+    el.innerHTML =
+      '<div class="head"><p class="head__eyebrow">Evidencia por evento</p><h2>Expedientes de incidentes</h2>' +
+      '<p class="head__sub">Una carpeta por evento con Reporte Flash, fotos, investigación, DIAT y cierre.</p></div>' +
+      '<div id="exp-list"></div><div id="exp-detail" hidden></div>';
+    el.addEventListener("input", function (e) {
+      if (e.target.id === "exp-q") { Exp.q = e.target.value; Exp.renderRows(); }
+    });
+    el.addEventListener("change", function (e) {
+      var f = e.target.closest && e.target.closest("input[data-exp-file]");
+      if (f) { var files = [].slice.call(f.files || []); var k = +f.dataset.expFile; f.value = ""; Exp.upload(k, files); }
+    });
+    el.addEventListener("click", Exp.onClick);
+  },
+  render: function (el) {
+    if (!Exp.authReady()) {
+      setTimeout(function () { if (App.current === "expedientes") Exp.render(el); }, 0);
+      return;
+    }
+    if (!Exp.ok()) { Auth.toast("El expediente es solo para SSO y supervisores"); App.show(App.HOME); return; }
+    $("#exp-list").hidden = Exp.view !== "list";
+    $("#exp-detail").hidden = Exp.view !== "detail";
+    if (Exp.view === "list") Exp.renderList();
+    else Exp.renderDetail();
+  },
+  lugar: function (i) { return [i.area, i.frente].filter(Boolean).join(" · ") || "—"; },
+  clasif: function (i) { return [i.principal, i.secundaria].filter(Boolean).join(" · ") || "—"; },
+  catFlag: function (i) {
+    var c = categoria(i);
+    return c ? '<span class="x-flag" title="' + esc(GUIA[c].nombre) + '">Cat. ' + c + "</span>" : '<span class="x-flag">Sin categoría</span>';
+  },
+  renderList: function () {
+    var box = $("#exp-list");
+    if (!box.firstChild) {
+      box.innerHTML = '<div class="x-toolbar"><label class="x-field x-field--wide"><span>Buscar</span><input type="search" id="exp-q" placeholder="N°, título, clasificación, área…" /></label></div>' +
+        '<p class="x-status" id="exp-count" style="margin-top:14px"></p><div id="exp-table" style="margin-top:8px"></div>';
+    }
+    $("#exp-q").value = Exp.q;
+    Exp.renderRows();
+  },
+  renderRows: function () {
+    var all = State.incidentes || [], q = Exp.q.trim().toLowerCase();
+    var rows = all.filter(function (i) {
+      if (!q) return true;
+      return [i.folio, i.titulo, i.principal, i.secundaria, i.area, i.frente, i.mandante, categoria(i) ? "cat. " + categoria(i) : ""].join(" ").toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return (b.fEvento || b.fecha || "").localeCompare(a.fEvento || a.fecha || ""); });
+    $("#exp-count").textContent = rows.length + " de " + all.length + " eventos";
+    if (!rows.length) {
+      $("#exp-table").innerHTML = '<p class="x-empty">' + (all.length ? "Ningún evento coincide con la búsqueda." : "Aún no hay incidentes registrados.") + "</p>";
+      return;
+    }
+    $("#exp-table").innerHTML = '<div class="table-wrap"><table><thead><tr><th scope="col">Evento</th><th scope="col">Clasificación</th><th scope="col">Lugar / área</th><th scope="col">Categoría</th><th scope="col"></th></tr></thead><tbody>' +
+      rows.map(function (i) {
+        return "<tr>" +
+          '<th scope="row" class="rowhead">' + esc(i.folio || "—") + "<small>" + fmtD(i.fecha) + (i.hora ? " · " + esc(i.hora) : "") + "</small>" + (i.titulo ? "<small>" + esc(i.titulo) + "</small>" : "") + "</th>" +
+          '<td data-label="Clasificación">' + esc(Exp.clasif(i)) + "</td>" +
+          '<td data-label="Lugar / área">' + esc(Exp.lugar(i)) + "</td>" +
+          '<td data-label="Categoría"><div class="x-flags">' + Exp.catFlag(i) + "</div></td>" +
+          '<td><div class="x-actions"><button class="btn x-btn-strong" type="button" data-exp="ver" data-id="' + esc(i.id) + '">Ver expediente</button></div></td></tr>';
+      }).join("") + "</tbody></table></div>";
+  },
+  load: function () {
+    var id = Exp.incId;
+    Exp.loading = true; Exp.loadedFor = id; Exp.renderDetail();
+    Exp.call({ action: "expedienteListar", id: id })
+      .then(function (j) { if (Exp.incId !== id) return; Exp.data = j; })
+      .catch(function (err) { if (Exp.incId !== id) return; Exp.data = null; Exp.loadedFor = null; Exp.error = err.message; Auth.toast(err.message); })
+      .then(function () { if (Exp.incId !== id) return; Exp.loading = false; Exp.renderDetail(); });
+  },
+  /* Índice de sección: coincidencia exacta o por los dos primeros dígitos */
+  secIdx: function (carpeta) {
+    var c = String(carpeta || ""), k = EXP_CARPETAS.indexOf(c);
+    if (k >= 0) return k;
+    var p = c.trim().slice(0, 2);
+    for (var n = 0; n < EXP_CARPETAS.length; n++) if (EXP_CARPETAS[n].slice(0, 2) === p) return n;
+    return -1;
+  },
+  fmtFecha: function (s) {
+    if (!s) return "—";
+    var d = new Date(s);
+    if (isNaN(d)) return esc(s);
+    return pad(d.getDate()) + "-" + pad(d.getMonth() + 1) + "-" + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  },
+  fmtSize: function (b) {
+    b = +b;
+    if (!b && b !== 0 || isNaN(b)) return "—";
+    return b >= 1048576 ? num(b / 1048576, 1) + " MB" : num(Math.max(1, Math.round(b / 1024))) + " KB";
+  },
+  fileRow: function (a) {
+    return "<tr>" +
+      '<th scope="row" class="rowhead">' + esc(a.nombre || "—") + "</th>" +
+      '<td data-label="Fecha">' + Exp.fmtFecha(a.fecha) + "</td>" +
+      '<td data-label="Tamaño">' + Exp.fmtSize(a.bytes != null ? a.bytes : (a.tamano != null ? a.tamano : a.size)) + "</td>" +
+      '<td data-label="Subido por">' + esc(a.subidoPor || "—") + "</td>" +
+      '<td><div class="x-actions"><button class="btn" type="button" data-exp="dl" data-file="' + esc(a.fileId || a.id) + '" data-nombre="' + esc(a.nombre || "archivo") + '" data-mime="' + esc(a.mime || "") + '">Descargar</button>' +
+      (Exp.canDel() ? '<button class="btn x-danger" type="button" data-exp="del" data-file="' + esc(a.fileId || a.id) + '" data-nombre="' + esc(a.nombre || "archivo") + '">Eliminar</button>' : "") +
+      "</div></td></tr>";
+  },
+  fileTable: function (list) {
+    return '<div class="table-wrap"><table><thead><tr><th scope="col">Archivo</th><th scope="col">Fecha</th><th scope="col">Tamaño</th><th scope="col">Subido por</th><th scope="col"></th></tr></thead><tbody>' +
+      list.map(Exp.fileRow).join("") + "</tbody></table></div>";
+  },
+  renderDetail: function () {
+    var box = $("#exp-detail"), i = Exp.inc(Exp.incId);
+    if (!i) {
+      box.innerHTML = '<div class="x-actions"><button class="btn" type="button" data-exp="back">← Volver</button></div><p class="x-empty">No se encontró el incidente.</p>';
+      return;
+    }
+    if (Exp.loadedFor !== Exp.incId && !Exp.loading) { Exp.load(); return; }
+    var d = Exp.data, busy = !!Exp.busy;
+    var head = '<div class="x-actions"><button class="btn" type="button" data-exp="back">← Volver</button></div>' +
+      '<div class="x-group" style="margin-top:14px"><h3>' + esc(i.folio || "Incidente") + (i.titulo ? " · " + esc(i.titulo) : "") + "</h3>" +
+      '<p class="x-status">' + fmtD(i.fecha) + (i.hora ? " " + esc(i.hora) : "") + " · " + esc(Exp.clasif(i)) + " · " + esc(Exp.lugar(i)) + "</p>" +
+      '<div class="x-flags">' + Exp.catFlag(i) + (d && d.abierto ? '<span class="x-flag x-flag--ok">' + esc(d.numero || "Expediente abierto") + "</span>" : "") + "</div></div>";
+    var body;
+    if (Exp.loading) body = '<p class="x-empty" role="status">Cargando expediente…</p>';
+    else if (!d) body = '<p class="x-empty">No fue posible cargar el expediente.</p><div class="x-actions"><button class="btn" type="button" data-exp="retry">Reintentar</button></div>';
+    else if (!d.abierto) body = '<div class="x-group" style="margin-top:14px;background:none;border:1px solid var(--stroke-secondary)"><h3>Este evento aún no tiene expediente</h3>' +
+      '<p class="x-status">Al abrirlo se crea la carpeta del evento con sus cinco subcarpetas.</p>' +
+      '<div class="x-actions"><button class="btn x-btn-strong" type="button" data-exp="abrir"' + (busy ? " disabled" : "") + ">" + (busy ? "Abriendo…" : "Abrir expediente") + "</button></div></div>";
+    else {
+      var groups = EXP_CARPETAS.map(function () { return []; }), otros = [];
+      (d.archivos || []).forEach(function (a) { var k = Exp.secIdx(a.carpeta); if (k >= 0) groups[k].push(a); else otros.push(a); });
+      body = '<div class="x-guia" style="margin-top:14px"><dl><dt>N° de expediente</dt><dd><strong>' + esc(d.numero || "—") + "</strong></dd><dt>Carpeta</dt><dd>" + esc(d.carpeta || "—") + "</dd></dl></div>" +
+        '<p class="x-status" role="status" aria-live="polite" style="margin-top:10px">' + esc(Exp.busy) + "</p>" +
+        EXP_CARPETAS.map(function (c, k) {
+          var list = groups[k];
+          return '<section class="x-group" style="margin-top:14px" aria-label="' + esc(EXP_LABELS[k]) + '">' +
+            '<div class="x-sec-head" style="justify-content:space-between;flex-wrap:wrap"><div><h3>' + esc(EXP_LABELS[k]) + "</h3><p>" + list.length + (list.length === 1 ? " archivo" : " archivos") + "</p></div>" +
+            '<label class="btn" style="cursor:pointer' + (busy ? ";opacity:.5;pointer-events:none" : "") + '">Subir archivo<input type="file" multiple hidden accept="' + EXP_ACCEPT + '" data-exp-file="' + k + '"' + (busy ? " disabled" : "") + " /></label></div>" +
+            (list.length ? Exp.fileTable(list) : '<p class="x-status">Sin archivos.</p>') + "</section>";
+        }).join("") +
+        (otros.length ? '<section class="x-group" style="margin-top:14px" aria-label="Otros archivos"><div class="x-sec-head"><div><h3>Otros archivos</h3><p>Archivos fuera de las carpetas estándar.</p></div></div>' + Exp.fileTable(otros) + "</section>" : "") +
+        '<p class="fineprint" style="margin-top:10px">Formatos: JPG, PNG, PDF, PowerPoint, Word y Excel. Máximo 10 MB por archivo.</p>';
+    }
+    box.innerHTML = head + body;
+  },
+  mime: function (f) {
+    if (f.type) return f.type;
+    var ext = String(f.name || "").split(".").pop().toLowerCase();
+    return EXP_MIME[ext] || "application/octet-stream";
+  },
+  read: function (f) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { var s = String(r.result || ""); res(s.slice(s.indexOf(",") + 1)); };
+      r.onerror = function () { rej(new Error("No se pudo leer " + f.name)); };
+      r.readAsDataURL(f);
+    });
+  },
+  upload: function (k, files) {
+    if (!files.length || Exp.busy) return;
+    var big = files.filter(function (f) { return f.size > EXP_MAX; });
+    if (big.length) Auth.toast(big.length === 1 ? "“" + big[0].name + "” supera los 10 MB y no se subirá." : big.length + " archivos superan los 10 MB y no se subirán.");
+    files = files.filter(function (f) { return f.size <= EXP_MAX; });
+    if (!files.length) return;
+    var id = Exp.incId, n = 0, last = null;
+    function next() {
+      if (n >= files.length) return Promise.resolve();
+      var f = files[n];
+      Exp.busy = "Subiendo " + (n + 1) + " de " + files.length + "…"; Exp.renderDetail();
+      return Exp.read(f).then(function (data) {
+        return Exp.call({ action: "expedienteSubir", id: id, carpeta: EXP_CARPETAS[k], nombre: f.name, mime: Exp.mime(f), data: data });
+      }).then(function (j) { last = j; n++; return next(); });
+    }
+    next().then(function () { Auth.toast(files.length === 1 ? "Archivo subido" : files.length + " archivos subidos"); })
+      .catch(function (err) { Auth.toast(err.message); })
+      .then(function () {
+        Exp.busy = "";
+        if (Exp.incId !== id) return;
+        if (last && last.archivos && Exp.data) Exp.data.archivos = last.archivos;
+        Exp.renderDetail();
+      });
+  },
+  download: function (fileId, nombre, mime) {
+    Auth.toast("Preparando descarga…");
+    Exp.call({ action: "expedienteDescargar", fileId: fileId }).then(function (j) {
+      var bin = atob(j.data || ""), bytes = new Uint8Array(bin.length);
+      for (var n = 0; n < bin.length; n++) bytes[n] = bin.charCodeAt(n);
+      var blob = new Blob([bytes], { type: j.mime || mime || "application/octet-stream" });
+      var url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = j.nombre || nombre || "archivo";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }).catch(function (err) { Auth.toast(err.message); });
+  },
+  onClick: function (e) {
+    var b = e.target.closest && e.target.closest("[data-exp]");
+    if (!b || b.disabled) return;
+    var k = b.dataset.exp;
+    if (k === "ver") Exp.openFor(b.dataset.id);
+    else if (k === "back") { Exp.view = "list"; Exp.incId = null; Exp.data = null; Exp.loadedFor = null; Exp.busy = ""; App.refresh(); window.scrollTo(0, 0); }
+    else if (k === "retry") { Exp.loadedFor = null; Exp.renderDetail(); }
+    else if (k === "abrir") {
+      var i = Exp.inc(Exp.incId), id = Exp.incId; if (!i) return;
+      Exp.busy = "Abriendo expediente…"; Exp.renderDetail();
+      Exp.call({ action: "expedienteAbrir", id: id, categoria: categoria(i), fecha: i.fecha })
+        .then(function () { Auth.toast("Expediente abierto"); if (Exp.incId === id) Exp.loadedFor = null; })
+        .catch(function (err) { Auth.toast(err.message); })
+        .then(function () { Exp.busy = ""; if (Exp.incId === id) Exp.renderDetail(); });
+    }
+    else if (k === "dl") Exp.download(b.dataset.file, b.dataset.nombre, b.dataset.mime);
+    else if (k === "del") {
+      if (!Exp.canDel() || !confirm("¿Eliminar “" + b.dataset.nombre + "” del expediente? Esta acción no se puede deshacer.")) return;
+      b.disabled = true; b.textContent = "Eliminando…";
+      Exp.call({ action: "expedienteEliminar", fileId: b.dataset.file })
+        .then(function () { Auth.toast("Archivo eliminado"); Exp.loadedFor = null; Exp.renderDetail(); })
+        .catch(function (err) { Auth.toast(err.message); b.disabled = false; b.textContent = "Eliminar"; });
+    }
+  }
+};
+App.register(Exp);
 (function () {
   var home = document.querySelectorAll(".x-brandbar > img, .x-brandbar__t h1");
   Array.prototype.forEach.call(home, function (n) {
@@ -2636,6 +2896,8 @@ var Auth = {
   token: function () { var d = Auth.data(); return (d && d.token) || ""; },
   user: function () { var d = Auth.data(); return (d && d.user) || null; },
   isAdmin: function () { var u = Auth.user(); return !!(u && u.rol === "admin"); },
+  canExp: function () { var u = Auth.user(); return !!(u && ["admin", "sso", "supervisor"].indexOf(u.rol) >= 0); },
+  canExpDel: function () { var u = Auth.user(); return !!(u && ["admin", "sso"].indexOf(u.rol) >= 0); },
   set: function (j) {
     var prev = Auth.data() || {};
     Auth.ls({ token: (j && j.token) || prev.token || "", user: (j && j.user) || prev.user || null });
@@ -2693,7 +2955,7 @@ var Auth = {
     $("#user-ini").textContent = ((words[0] || "?")[0] + (words[1] ? words[1][0] : "")).toUpperCase();
     $("#user-name").textContent = words[0] || u.rut || "";
     $("#user-rut").textContent = Auth.fmt(u.rut || "") || "—";
-    $("#user-rol").textContent = u.rol === "admin" ? "Administrador" : "Usuario";
+    $("#user-rol").textContent = ({ admin: "Administrador", sso: "SSO", supervisor: "Supervisor" })[u.rol] || "Usuario";
     $("#user-btn").setAttribute("aria-label", "Usuario: " + (u.nombre || u.rut || ""));
     chip.hidden = false;
   },
@@ -3066,6 +3328,6 @@ var Chat = {
 };
 Chat.init();
     </script>
-        <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
+          <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
 </body>
 </html>
