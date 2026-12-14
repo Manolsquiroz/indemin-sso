@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Reportabilidad SSO · INDEMIN</title>
-    <link rel="manifest" href="manifest.webmanifest" />
+<link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#005F7F" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="icon" type="image/png" href="icon-192.png" />
@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="INDEMIN SSO" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
@@ -492,11 +492,18 @@ const CAT_EHS = (function () {
   return base;
 })();
 var EHS = {
-  sec: function (p) { return CAT_EHS.secundarias[p] || []; },
-  preguntas: function (i) { return (i.principal && i.secundaria && CAT_EHS.preguntas[i.principal + "|" + i.secundaria]) || []; },
+  SEC: ["1. Accidente", "2. Cuasi accidente", "3. Hallazgo"],
+  sec: function (p) { return p ? EHS.SEC.slice() : []; },
+  /* Clave del catálogo: en Medio ambiente, Accidente → Incidente y Cuasi accidente → Contingencia */
+  catSec: function (i) {
+    var s = i.secundaria || "";
+    if (i.principal === "Medio ambiente") { if (s === "1. Accidente") return "1. Incidente"; if (s === "2. Cuasi accidente") return "2. Contingencia"; }
+    return s;
+  },
+  preguntas: function (i) { return (i.principal && i.secundaria && CAT_EHS.preguntas[i.principal + "|" + EHS.catSec(i)]) || []; },
   esHallazgo: function (i) { return /^3\./.test(i.secundaria || ""); },
   conSeveridad: function (i) {
-    var s = i.secundaria || "";
+    var s = EHS.catSec(i);
     return ((i.principal === "Seguridad" || i.principal === "Salud") && /^1\./.test(s)) || (i.principal === "Medio ambiente" && /^[12]\./.test(s));
   },
   /* "Alto Potencial" / "Bajo Potencial", o "" si faltan respuestas */
@@ -521,7 +528,7 @@ var EHS = {
   TIPOS: ["Accidente", "Cuasi accidente", "Hallazgo", "Incidente MA", "Contingencia MA"],
   tipo: function (i) {
     if (EHS.isAcc(i)) return "Accidente"; if (EHS.isCuasi(i)) return "Cuasi accidente"; if (EHS.isHall(i)) return "Hallazgo";
-    if (i.principal === "Medio ambiente") return /^1\./.test(i.secundaria || "") ? "Incidente MA" : "Contingencia MA";
+    if (i.principal === "Medio ambiente") return /^1\./.test(EHS.catSec(i)) ? "Incidente MA" : "Contingencia MA";
     return "";
   },
   badge: function (p) { return p ? '<span class="x-flag ' + (p === "Alto Potencial" ? "x-flag--red" : "x-flag--green") + '">' + esc(p) + "</span>" : '<span class="x-flag">Potencialidad pendiente</span>'; }
@@ -565,9 +572,11 @@ function faltantesCierre(i) {
 
 /* ===== Núcleo: catálogos, estado, utilidades ===== */
 /* Listas configurables (panel Configuración); "frente" = Proyecto / faena */
+const NIVELES_ORG = ["Gerente", "Supervisor", "Capataz", "Operador"];
+const FAENAS = ["Anglo American", "Ventana", "Casa Matriz", "Mantemin", "Rancagua"];
 var CFG_DEFAULT = {
   mandantes: ["Por definir"],
-  proyectos: ["Taller Viña del Mar", "Proyecto en terreno 1"],
+  proyectos: FAENAS.slice(),
   areas: ["Ingeniería", "Fabricación y montaje", "Automatización", "Transferencia de materiales", "Administración"],
   empresas: ["INDEMIN S.A."]
 };
@@ -842,10 +851,10 @@ var Incidentes = {
       }).join("") + "</tbody></table></div>";
   },
   blank: function () {
-    var now = new Date(), cia = CAT.mandante[0] || "";
+    var now = new Date();
     return { id: "i" + Date.now(), folio: Rules.nextFolio(), fReporte: toLocalInput(now), fEvento: toLocalInput(now), fecha: toDateInput(now), hora: pad(now.getHours()) + ":" + pad(now.getMinutes()),
-      repNombre: "", repContacto: "", repNivel: "", repContratista: "Sí", repCompania: cia, repGerencia: "", empresa: CAT.empresa[0] || "",
-      mismaUbic: false, interno: "Contratista", mandante: cia, gerencia: "", frente: CAT.frente[0] || "", titulo: "", queOcurrio: "", porQue: "", impacto: "", area: "",
+      repNombre: "", repContacto: "", repNivel: "", empresa: "INDEMIN S.A.",
+      mismaUbic: false, interno: "Contratista", mandante: "INDEMIN", frente: "Anglo American", titulo: "", queOcurrio: "", porQue: "", impacto: "", area: "",
       principal: "", secundaria: "", sevReal: "", lesionado: "", danoMaterial: "", resp: [], riesgo: "", control: "", imagenes: [],
       estado: "Flash enviado", plan: [] };
   },
@@ -907,7 +916,7 @@ var Incidentes = {
     function card(id, ico, title, sub, body) {
       return '<section class="x-group" id="' + id + '" aria-labelledby="' + id + '-t"><div class="x-sec-head"><span class="x-sec-ico" aria-hidden="true">' + ico + '</span><div><h3 id="' + id + '-t">' + title + "</h3>" + (sub ? "<p>" + sub + "</p>" : "") + "</div></div>" + body + "</section>";
     }
-    var sino = ["Sí", "No"], dis = i.mismaUbic ? " disabled" : "";
+    var sino = ["Sí", "No"];
     $("#inc-form").innerHTML =
       '<form class="x-form" id="inc-f" novalidate>' +
       '<div class="x-toolbar" style="justify-content:space-between;align-items:center"><div><p class="head__eyebrow">Reporte de Incidentes · formato EHS del mandante</p><h3 style="font:var(--type-heading)">' + (H.isNew ? "Nuevo reporte " : "Editar ") + esc(i.folio) + "</h3></div>" +
@@ -916,26 +925,21 @@ var Incidentes = {
       card("s-rep", I.user, "Datos del reportador", "Información de la persona que realiza el reporte", '<div class="x-grid">' +
         fld("Nombre del reportador" + R, inp("repNombre", "text", ' maxlength="50" autocomplete="name" required')) +
         fld("Datos de contacto (correo)" + R, inp("repContacto", "email", ' maxlength="50" autocomplete="email" required placeholder="nombre@empresa.cl"')) +
-        fld("Nivel organizacional", sel("repNivel", CAT_EHS.nivelesOrganizacionales)) +
-        fld("Reportador: contratista", sel("repContratista", sino, false)) +
-        fld("Compañía / Mandante", sel("repCompania", CAT.mandante)) +
-        fld("Gerencia / Superintendencia", inp("repGerencia", "text", ' list="dl-areas" maxlength="80" placeholder="Escriba o elija un área"')) +
-        '<div id="f-empresa-wrap"' + (i.repContratista === "Sí" ? "" : " hidden") + ">" + fld("Empresa contratista", sel("empresa", CAT.empresa)) + "</div>" +
+        fld("Nivel organizacional", sel("repNivel", NIVELES_ORG)) +
+        fld("Empresa", '<input name="empresa" type="text" value="INDEMIN S.A." readonly />') +
         "</div>") +
       card("s-evt", I.pin, "Datos del evento o hallazgo", "Información relacionada al lugar y antecedentes del evento",
-        '<label class="x-check"><input type="checkbox" name="mismaUbic"' + (i.mismaUbic ? " checked" : "") + " /> Datos de ubicación del evento mismos que el reportador</label>" +
         '<div class="x-grid">' +
         fld("Fecha" + R, inp("fecha", "date", " required")) +
         fld("Hora" + R, inp("hora", "time", " required")) +
         fld("Interno o contratista", sel("interno", ["Interno", "Contratista"])) +
-        fld("Compañía", sel("mandante", CAT.mandante, undefined, dis)) +
-        fld("Gerencia / Superintendencia", inp("gerencia", "text", ' list="dl-areas" maxlength="80"' + dis)) +
-        fld("Proyecto / faena", sel("frente", CAT.frente)) +
+        fld("Compañía", '<input name="mandante" type="text" value="INDEMIN" readonly />') +
+        fld("Proyecto / faena", sel("frente", FAENAS)) +
         fld("Título del reporte", inp("titulo", "text", ' maxlength="100"'), "x-span") +
         fld("¿Qué ocurrió?", ta("queOcurrio", 256), "x-span") +
         fld("¿Por qué pudo haber ocurrido?", ta("porQue", 512), "x-span") +
         fld("¿Qué impacto hubo?", ta("impacto", 256), "x-span") +
-        fld("Área geográfica", sel("area", CAT.area)) +
+        fld("Área geográfica", inp("area", "text", ' maxlength="80" placeholder="Escriba el área geográfica"')) +
         "</div>") +
       card("s-clas", I.tag, "Clasificación del evento", "Seguridad, Salud o Medio ambiente, y su tipo", '<div class="x-grid">' +
         fld("Clasificación principal" + R, sel("principal", CAT_EHS.clasificacionesPrincipales)) +
@@ -1062,11 +1066,7 @@ var Incidentes = {
     r.onerror = function () { st.textContent = "No se pudo leer el archivo."; };
     r.readAsDataURL(f);
   },
-  syncUbic: function () {
-    var f = $("#inc-f"), i = Incidentes.editing, on = i.mismaUbic;
-    if (on) { i.mandante = i.repCompania; i.gerencia = i.repGerencia; f.elements.mandante.innerHTML = opts(CAT.mandante, i.mandante, "Seleccione"); f.elements.gerencia.value = i.gerencia; }
-    f.elements.mandante.disabled = f.elements.gerencia.disabled = on;
-  },
+  syncUbic: function () { if (Incidentes.editing) Incidentes.editing.mismaUbic = false; },
   renderPlan: function () {
     var plan = Incidentes.editing.plan;
     $("#f-plan").innerHTML = plan.length ? plan.map(function (a, k) {
@@ -1082,10 +1082,10 @@ var Incidentes = {
   readForm: function () {
     var f = $("#inc-f"), i = Incidentes.editing;
     if (!f) return;
-    ["repNombre", "repContacto", "repNivel", "repContratista", "repCompania", "repGerencia", "empresa", "fecha", "hora", "interno", "mandante", "gerencia", "frente", "titulo",
+    ["repNombre", "repContacto", "repNivel", "empresa", "fecha", "hora", "interno", "mandante", "frente", "titulo",
       "queOcurrio", "porQue", "impacto", "area", "principal", "secundaria", "sevReal", "lesionado", "danoMaterial", "riesgo", "control", "estado", "tipoLesion", "tratMedico", "diasPerdidos", "fechaAlta", "diat", "enfermedadProfesional"]
       .forEach(function (k) { var el = f.elements[k]; if (el) i[k] = el.value; });
-    i.mismaUbic = !!f.elements.mismaUbic.checked;
+    i.empresa = "INDEMIN S.A."; i.mandante = "INDEMIN"; i.mismaUbic = false;
     var q = EHS.preguntas(i), r = i.resp || [];
     i.resp = q.map(function (_, k) { var el = f.elements["q" + k]; return el ? el.value : (r[k] || ""); });
     i.fEvento = i.fecha ? i.fecha + "T" + (i.hora || "00:00") : "";
@@ -1127,7 +1127,6 @@ var Incidentes = {
     if (t.tagName === "TEXTAREA" && $("#cnt-" + t.name)) $("#cnt-" + t.name).textContent = t.value.length + "/" + t.maxLength;
     if (t.getAttribute("aria-invalid")) t.removeAttribute("aria-invalid");
     Incidentes.readForm();
-    if (i.mismaUbic && (t.name === "repCompania" || t.name === "repGerencia")) Incidentes.syncUbic();
     if (e.type !== "change") { Incidentes.updateFlags(); return; }
     var H = Incidentes, f = $("#inc-f");
     if (t.name === "principal") {
@@ -1139,8 +1138,6 @@ var Incidentes = {
     if (t.name === "principal" || t.name === "secundaria" || t.name === "lesionado" || t.name === "tipoLesion") H.renderLT();
     if (t.name === "riesgo") { i.control = ""; H.renderCtl(); }
     if (t.name === "control" && $("#f-ctl-chip")) $("#f-ctl-chip").innerHTML = H.ctlChip();
-    if (t.name === "repContratista") $("#f-empresa-wrap").hidden = i.repContratista !== "Sí";
-    if (t.name === "mismaUbic") H.syncUbic();
     H.updateFlags();
   },
   onClick: function (e) {
@@ -1256,9 +1253,7 @@ var Flash = {
     var rows = [
       ["N°", i.folio], ["Fecha / hora evento", fmtD(i.fecha) + " " + (i.hora || "")], ["Fecha / hora reporte", fmtDT(i.fReporte) + (h != null ? " (" + num(h, 1) + " h" + (h > 24 ? ", FUERA DE PLAZO" : "") + ")" : "")],
       ["Reportador", [i.repNombre, i.repNivel, i.repContacto].filter(Boolean).join(" · ") || "—"],
-      ["Reportador contratista", i.repContratista === "Sí" ? "Sí · " + (i.empresa || "—") : "No"],
-      ["Compañía / gerencia del reportador", [i.repCompania, i.repGerencia].filter(Boolean).join(" · ") || "—"],
-      ["Interno o contratista", i.interno || "—"], ["Compañía", i.mandante || "—"], ["Gerencia / Superintendencia", i.gerencia || "—"],
+      ["Interno o contratista", i.interno || "—"], ["Compañía", i.mandante || "—"],
       ["Proyecto / faena", i.frente || "—"], ["Área geográfica", i.area || "—"],
       ["Clasificación", [i.principal, i.secundaria].filter(Boolean).join(" · ") || "—"]
     ];
@@ -2252,7 +2247,7 @@ App.register(Wrac);
 var Demo = {
   load: function () {
     function inc(o) {
-      var b = Incidentes.blank(), base = { repContratista: "Sí", empresa: "INDEMIN S.A.", repCompania: CAT.mandante[0] || "", mandante: CAT.mandante[0] || "", mismaUbic: true, interno: "Contratista" };
+      var b = Incidentes.blank(), base = { repContratista: "Sí", empresa: "INDEMIN S.A.", repCompania: CAT.mandante[0] || "", mandante: CAT.mandante[0] || "", mismaUbic: false, interno: "Contratista" };
       for (var k in base) b[k] = base[k];
       for (k in o) b[k] = o[k];
       if (b.mismaUbic) b.gerencia = b.repGerencia;
@@ -3328,6 +3323,6 @@ var Chat = {
 };
 Chat.init();
     </script>
-          <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
+            <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
 </body>
 </html>
