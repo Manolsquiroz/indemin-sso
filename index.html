@@ -562,6 +562,7 @@ function categoria(i) {
 }
 /* Requisitos de cierre faltantes: checklist de la categoría + acciones abiertas */
 function faltantesCierre(i) {
+  return []; /* El checklist de cierre ya no bloquea el guardado */
   var c = categoria(i), ck = i.cierreChecklist || {}, out = [];
   if (!c) out.push("categoría (complete la clasificación)");
   else GUIA[c].cierre.forEach(function (t) { if (!ck[t]) out.push(t); });
@@ -950,9 +951,7 @@ var Incidentes = {
       card("s-img", I.image, "Imágenes", "Adjunte las evidencias · JPG o PNG, máximo 2 MB cada una", '<div class="x-imgs" id="f-imgs"></div>') +
       card("s-seg", I.list, "Seguimiento INDEMIN", "Estado del reporte y plan de acción (uso interno, opcional)",
         '<div class="x-grid" id="f-lt"></div>' +
-        '<div id="f-guia"></div>' +
-        '<div class="x-grid">' + fld("Estado del reporte", sel("estado", CAT.estado, false)) + fld("Enfermedad profesional", '<select name="enfermedadProfesional">' + optsVL(EP_OPTS, i.enfermedadProfesional || "No") + "</select>") + '</div>' +
-        '<p class="x-cierre-msg" id="f-cierre-msg" role="alert" hidden></p><div class="x-plan" id="f-plan"></div>' +
+        '<div class="x-plan" id="f-plan"></div>' +
         '<div><button class="btn" type="button" data-act="addplan">+ Agregar acción</button></div>') +
       '<div class="x-errbox" id="f-errors" tabindex="-1" role="alert" hidden></div>' +
       '<div class="x-actions"><button class="btn x-btn-strong" type="submit">Enviar incidente</button>' +
@@ -985,7 +984,7 @@ var Incidentes = {
   },
   checkCierre: function () {
     var H = Incidentes, i = H.editing, m = $("#f-cierre-msg");
-    if (!m) return [];
+    if (!m || !i) return [];
     var miss = i.estado === "Cerrado" && !H.wasClosed ? faltantesCierre(i) : [];
     m.hidden = !miss.length;
     m.textContent = miss.length ? "Faltan requisitos de cierre: " + miss.join(" · ") : "";
@@ -1217,9 +1216,10 @@ var Incidentes = {
     box.hidden = true;
     if (Incidentes.checkCierre().length) {
       $("#f-status").textContent = "No se puede cerrar: faltan requisitos de cierre.";
-      var cm = $("#f-cierre-msg"); cm.scrollIntoView({ block: "center", behavior: "smooth" });
+      var cm = $("#f-cierre-msg"); if (cm) cm.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
+    if (Incidentes.isNew) { if (!i.estado) i.estado = "Flash enviado"; if (!i.enfermedadProfesional) i.enfermedadProfesional = "No"; }
     if (!EHS.conSeveridad(i)) { i.sevReal = ""; i.lesionado = ""; i.danoMaterial = ""; }
     if (!LT.aplica(i)) { i.tipoLesion = ""; i.tratMedico = ""; i.diasPerdidos = ""; i.fechaAlta = ""; i.diat = ""; }
     else { if (LT.code(i) !== "STP") i.tratMedico = ""; if (LT.code(i) !== "CTP") i.diasPerdidos = ""; }
@@ -3323,6 +3323,6 @@ var Chat = {
 };
 Chat.init();
     </script>
-              <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
+                <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }</script>
 </body>
 </html>
