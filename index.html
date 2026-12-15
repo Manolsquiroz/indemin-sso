@@ -776,7 +776,7 @@ var Incidentes = {
   init: function (el) {
     el.innerHTML =
       '<div class="head"><p class="head__eyebrow">Registro de eventos</p><h2>Incidentes por proyecto y faena</h2>' +
-      '<p class="head__sub">Clic en una fila para editar. Flash dentro de 24 h; RCA en 14 días.</p></div>' +
+      '<p class="head__sub">Clic en una fila para ver el reporte. Flash dentro de 24 h; RCA en 14 días.</p></div>' +
       '<div id="inc-list"></div><div id="inc-form" hidden></div>';
     el.addEventListener("input", Incidentes.onInput);
     el.addEventListener("change", Incidentes.onInput);
@@ -912,6 +912,14 @@ var Incidentes = {
   /* blank: undefined = "Seleccione", false = sin opción vacía */
   sel: function (k, list, blank, extra) { return '<select name="' + k + '"' + (extra || "") + ">" + opts(list, Incidentes.editing[k], blank === false ? null : (blank == null ? "Seleccione" : blank)) + "</select>"; },
   ta: function (k, max) { var v = String(Incidentes.editing[k] || ""); return '<textarea name="' + k + '" rows="3" maxlength="' + max + '">' + esc(v) + '</textarea><span class="x-count" id="cnt-' + k + '" aria-live="polite">' + v.length + "/" + max + "</span>"; },
+  soloLectura: function () { return !Incidentes.isNew && !Auth.isAdmin(); },
+  bloquear: function () {
+    var f = $("#inc-f"); if (!f || !Incidentes.soloLectura()) return;
+    $$("input, select, textarea", f).forEach(function (el) { el.disabled = true; });
+    $$("button", f).forEach(function (b) { var a = b.dataset.act; if (b.type === "submit") b.hidden = true; else if (a && ["cancel", "flash", "exp"].indexOf(a) < 0) b.disabled = true; });
+    var c = f.querySelector('[data-act="cancel"]'); if (c) c.textContent = "Volver";
+    var t = $("#f-status"); if (t) t.textContent = "Solo lectura: solo el administrador puede editar reportes enviados.";
+  },
   renderForm: function () {
     var H = Incidentes, i = H.editing, I = H.ICONS, R = H.REQ, fld = H.fld, inp = H.inp, sel = H.sel, ta = H.ta;
     function card(id, ico, title, sub, body) {
@@ -920,7 +928,7 @@ var Incidentes = {
     var sino = ["Sí", "No"];
     $("#inc-form").innerHTML =
       '<form class="x-form" id="inc-f" novalidate>' +
-      '<div class="x-toolbar" style="justify-content:space-between;align-items:center"><div><p class="head__eyebrow">Reporte de Incidentes · formato EHS del mandante</p><h3 style="font:var(--type-heading)">' + (H.isNew ? "Nuevo reporte " : "Editar ") + esc(i.folio) + "</h3></div>" +
+      '<div class="x-toolbar" style="justify-content:space-between;align-items:center"><div><p class="head__eyebrow">Reporte de Incidentes · formato EHS del mandante</p><h3 style="font:var(--type-heading)">' + (H.isNew ? "Nuevo reporte " : H.soloLectura() ? "Reporte " : "Editar ") + esc(i.folio) + "</h3></div>" +
       '<div class="x-flags" id="f-flags"></div></div>' +
       '<p class="x-status">Los campos con <b class="x-req">*</b> son obligatorios.</p>' +
       card("s-rep", I.user, "Datos del reportador", "Información de la persona que realiza el reporte", '<div class="x-grid">' +
@@ -966,6 +974,7 @@ var Incidentes = {
     H.wasClosed = !H.isNew && i.estado === "Cerrado";
     H.guiaCat = null;
     H.updateFlags();
+    H.bloquear();
   },
   /* Panel "Guía de reportabilidad" según la categoría calculada */
   renderGuia: function () {
@@ -1197,6 +1206,7 @@ var Incidentes = {
     return secs;
   },
   save: function () {
+    if (Incidentes.soloLectura()) return;
     Incidentes.readForm();
     var i = Incidentes.editing, f = $("#inc-f"), box = $("#f-errors");
     $$("[aria-invalid]", f).forEach(function (el) { el.removeAttribute("aria-invalid"); });
