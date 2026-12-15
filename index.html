@@ -1049,7 +1049,7 @@ var Incidentes = {
     $("#f-imgs").innerHTML = [0, 1, 2].map(function (k) {
       var im = imgs[k];
       return '<div class="x-img" id="f-img' + k + '"><span>Imagen ' + (k + 1) + (k === 0 ? Incidentes.REQ : "") + "</span>" +
-        (im ? '<img src="' + esc(im.data) + '" alt="Evidencia ' + (k + 1) + ": " + esc(im.name) + '" /><span class="x-status">' + esc(im.name) + (im.size ? " · " + num(im.size / 1024, 0) + " KB" : "") + "</span>" +
+        (im ? Fotos.img(im, "Evidencia " + (k + 1) + ": " + (im.name || "")) + '<span class="x-status">' + esc(im.name) + (im.size ? " · " + num(im.size / 1024, 0) + " KB" : "") + Fotos.estado(im) + "</span>" +
           '<button class="btn" type="button" data-act="delimg" data-k="' + k + '">Quitar</button>'
           : '<input type="file" accept="image/jpeg,image/png" data-img="' + k + '" aria-label="Imagen ' + (k + 1) + '" />') +
         '<span class="x-status" id="f-img' + k + '-st"></span></div>';
@@ -1226,10 +1226,12 @@ var Incidentes = {
     i.potencial = EHS.potencial(i);
     if (Incidentes.isNew) i.fReporte = toLocalInput(new Date());
     i.plan = i.plan.filter(function (a) { return a.accion.trim() || a.resp.trim(); });
+    var nuevas = Fotos.separar(i);
     var idx = State.incidentes.map(function (x) { return x.id; }).indexOf(i.id);
     if (idx >= 0) State.incidentes[idx] = i; else State.incidentes.push(i);
     Incidentes.view = "list";
     Incidentes.render();
+    if (nuevas) { if (typeof AutoSave !== "undefined") AutoSave.save(); Fotos.subirPendientes(); }
   }
 };
 App.register(Incidentes);
@@ -1274,7 +1276,7 @@ var Flash = {
       "<dl>" + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl>" +
       txt.map(function (t) { return "<h3>" + t[0] + "</h3><p>" + esc(t[1] || "—") + "</p>"; }).join("") +
       "<h3>Preguntas de potencialidad</h3>" + (qs.length ? '<ul style="padding-left:18px">' + qs.map(function (q) { return "<li>" + esc(q) + "</li>"; }).join("") + "</ul>" : "<p>—</p>") +
-      (imgs.length ? '<h3>Imágenes</h3><div class="x-thumbs">' + imgs.map(function (m, k) { return '<img src="' + esc(m.data) + '" alt="Evidencia ' + (k + 1) + '" />'; }).join("") + "</div>" : "") +
+      (imgs.length ? '<h3>Imágenes</h3><div class="x-thumbs">' + imgs.map(function (m, k) { return Fotos.img(m, "Evidencia " + (k + 1)); }).join("") + "</div>" : "") +
       "<h3>Plan de acción</h3>" + (plan.length ? "<ul style=\"padding-left:18px\">" + (i.plan.map(function (a, k) { return "<li" + (Rules.vencida(a) ? ' class="x-late"' : "") + ">" + esc(plan[k]) + "</li>"; }).join("")) + "</ul>" : "<p>—</p>") +
       '<p class="fineprint">Generado ' + fmtDT(toLocalInput(new Date())) + ". Formato EHS del mandante; el reporte oficial se carga en el sistema que defina el mandante.</p>";
     Flash.text = title + "\n" + fmt + "\n" + sub + "\n\n" + rows.map(function (r) { return r[0] + ": " + r[1]; }).join("\n") +
@@ -3131,6 +3133,7 @@ var Sync = {
             /* Rechazado por el servidor: se descarta el cambio y luego se restaura la versión del servidor */
             if (o.action === "upsert") Sync.snap[o.collection][o.id] = o.s; else delete Sync.snap[o.collection][o.id];
             skipped = true; Sync.note = (e && (e.error || e.message)) || "cambio rechazado por el servidor";
+            if (Auth && Auth.toast) Auth.toast("No se guardó en la base central: " + Sync.note);
             Sync.queue = ops.slice(++i); Sync.save(); next();
           } else if (c === "auth") { Sync.busy = false; Sync.status(); }
           else done(false);
@@ -3216,6 +3219,77 @@ var Sync = {
 };
 AutoSave.init();
 Auth.init();
+/* ===== Fotos del reporte: se guardan en Drive (carpeta 02 del expediente); el registro solo guarda la referencia ===== */
+var Fotos = {
+  KEY: "indemin-sso-fotos",
+  cache: {}, pend: {}, busy: false, cargando: {},
+  img: function (m, alt) {
+    var src = m.data || (m.fileId && Fotos.cache[m.fileId]) || (m.uid && Fotos.pend[m.uid] && Fotos.pend[m.uid].data) || "";
+    if (!src && m.fileId) Fotos.cargar(m.fileId);
+    return src ? '<img src="' + esc(src) + '" alt="' + esc(alt) + '" />' : '<span class="x-status" data-foto="' + esc(m.fileId || m.uid || "") + '">Foto guardada en el expediente</span>';
+  },
+  estado: function (m) { return m.pendiente ? " · subiendo a Drive…" : m.fileId ? " · en Drive" : ""; },
+  leer: function () { try { var o = JSON.parse(localStorage.getItem(Fotos.KEY) || "{}"); if (o && typeof o === "object") Fotos.pend = o; } catch (e) {} },
+  guardar: function () { try { localStorage.setItem(Fotos.KEY, JSON.stringify(Fotos.pend)); } catch (e) {} },
+  /* Saca los datos de las fotos nuevas del registro y los deja en cola de subida */
+  separar: function (i) {
+    var n = 0;
+    (i.imagenes || []).forEach(function (m, k) {
+      if (!m || !m.data) return;
+      var uid = "f" + Date.now().toString(36) + k + Math.random().toString(36).slice(2, 6);
+      var mime = (/^data:([^;]+);/.exec(m.data) || [])[1] || "image/jpeg";
+      Fotos.pend[uid] = { inc: i.id, k: k, name: m.name, size: m.size, mime: mime, data: m.data, intentos: 0 };
+      i.imagenes[k] = { name: m.name, size: m.size, uid: uid, pendiente: true };
+      n++;
+    });
+    if (n) Fotos.guardar();
+    return n;
+  },
+  subirPendientes: function () {
+    if (Fotos.busy || !Auth.token()) return;
+    var uids = Object.keys(Fotos.pend); if (!uids.length) return;
+    Fotos.busy = true;
+    var uid = uids[0], p = Fotos.pend[uid], inc = Exp.inc(p.inc);
+    if (!inc) { delete Fotos.pend[uid]; Fotos.guardar(); Fotos.busy = false; Fotos.subirPendientes(); return; }
+    var cat = typeof categoria === "function" ? categoria(inc) : "";
+    fetch(Sync.API, { method: "POST", body: JSON.stringify({ action: "fotoSubir", token: Auth.token(), id: p.inc, categoria: cat || "", fecha: inc.fecha || "", nombre: p.name, mime: p.mime, data: String(p.data).split(",")[1] || "" }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        Fotos.busy = false;
+        if (j && j.ok) {
+          Fotos.cache[j.fileId] = p.data;
+          var cur = Exp.inc(p.inc);
+          if (cur && cur.imagenes) cur.imagenes = cur.imagenes.map(function (m) { return m && m.uid === uid ? { name: m.name, size: m.size, fileId: j.fileId } : m; });
+          delete Fotos.pend[uid]; Fotos.guardar();
+          if (typeof AutoSave !== "undefined") AutoSave.save();
+          if (Incidentes.view === "list" && App.current === "incidentes") Incidentes.render();
+          Fotos.subirPendientes();
+          return;
+        }
+        if (j && j.code === "auth") { Auth.logout("Su sesión venció. Ingrese nuevamente."); return; }
+        p.intentos++; Fotos.guardar();
+        if (j && j.code === "pendiente" && p.intentos < 40) { setTimeout(Fotos.subirPendientes, 3000); return; }
+        Auth.toast("No se pudo subir la foto " + (p.name || "") + ": " + ((j && j.error) || "error") + ". Se reintentará.");
+        setTimeout(Fotos.subirPendientes, 30000);
+      }, function () { Fotos.busy = false; setTimeout(Fotos.subirPendientes, 30000); });
+  },
+  cargar: function (fileId) {
+    if (Fotos.cargando[fileId] || !Auth.token()) return;
+    Fotos.cargando[fileId] = true;
+    fetch(Sync.API, { method: "POST", body: JSON.stringify({ action: "fotoVer", token: Auth.token(), fileId: fileId }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.ok) return;
+        Fotos.cache[fileId] = "data:" + j.mime + ";base64," + j.data;
+        $$('[data-foto="' + fileId + '"]').forEach(function (el) { el.outerHTML = '<img src="' + esc(Fotos.cache[fileId]) + '" alt="Evidencia" />'; });
+      }, function () {}).then(function () { setTimeout(function () { Fotos.cargando[fileId] = false; }, 60000); });
+  },
+  init: function () {
+    Fotos.leer();
+    setInterval(function () { if (Object.keys(Fotos.pend).length && Sync.loaded) Fotos.subirPendientes(); }, 15000);
+  }
+};
+Fotos.init();
 Sync.init();
 
 /* ===== Asistente SSO (IA) ===== */
