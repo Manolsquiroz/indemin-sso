@@ -536,39 +536,37 @@ var EHS = {
 
 /* ===== Guía de reportabilidad INDEMIN (categorías A–E) ===== */
 const GUIA = {
-  A: { nombre: "Hallazgo", reporte: "No", investigacion: "No", destinatarios: ["Supervisor del área"],
-    cierre: ["Corrección realizada con responsable y plazo", "Foto o evidencia de la corrección"] },
-  B: { nombre: "Cuasiaccidente", reporte: "No (solo registro en la app)", investigacion: "Solo si se repite: Informe abreviado 5 ¿Por qué?", destinatarios: ["Jefatura SSO INDEMIN"],
-    cierre: ["Informe 5 ¿Por qué? adjunto (si se repite)", "Acciones definidas y cerradas"] },
-  C: { nombre: "Accidente bajo potencial / STP bajo potencial", reporte: "Boletín preliminar (Reporte Flash, 24 h)", investigacion: "Investigación formato INDEMIN", destinatarios: ["Supervisor / Jefe de terreno", "Jefatura SSO INDEMIN", "Gerencia de Operaciones"],
-    cierre: ["Informe de investigación adjunto", "Causa raíz identificada", "Plan de acción verificado"] },
-  D: { nombre: "Accidente CTP bajo potencial", reporte: "Flash ejecutivo (24 h)", investigacion: "Informe de investigación de accidente con lesión", destinatarios: ["Jefatura SSO INDEMIN", "Gerencia de Operaciones", "Comité Paritario"],
-    cierre: ["Informe de investigación adjunto", "Causa raíz identificada", "DIAT adjunta", "Días perdidos y alta médica registrados", "Plan de acción verificado"] },
-  E: { nombre: "Alto potencial (con lesión o daño material)", reporte: "Flash ejecutivo AAP + boletín preliminar (24 h)", investigacion: "Comisión investigadora (Jefatura SSO, supervisor, Comité Paritario) con análisis de causa raíz", destinatarios: ["Gerencia General (revisa y aprueba)", "Jefatura SSO INDEMIN", "Comité Paritario"],
-    cierre: ["Informe de investigación aprobado por Gerencia General", "Causa raíz identificada", "DIAT y alta médica (si hubo lesión)", "Eficacia de las acciones verificada", "Lección aprendida difundida"] },
-  nota: "Mandante del contrato: copia solo si el contrato lo exige."
+  A: { nombre: "Hallazgo sin potencial", reporte: "No", investigacion: "No", destinatarios: ["Supervisor del área"],
+    expediente: "Fotografías", cierre: ["Evidencia fotográfica de la corrección"] },
+  B1: { nombre: "Cuasiaccidente bajo potencial", reporte: "No", investigacion: "No, solo PPT con evidencias fotográficas", destinatarios: ["Jefatura SSO INDEMIN"],
+    expediente: "PPT con fotos", cierre: ["PPT con evidencia fotográfica antes y después"] },
+  B2: { nombre: "Cuasiaccidente alto potencial", reporte: "Boletín preliminar (24 h)", investigacion: "Informe completo 5 ¿Por qué?", destinatarios: ["Jefatura SSO INDEMIN", "Gerencia de Operaciones", "Comité Paritario"],
+    expediente: "PPT 5 ¿Por qué?", cierre: ["PPT con análisis 5 ¿Por qué?"] },
+  C: { nombre: "Accidente bajo potencial o STP bajo potencial", reporte: "Boletín preliminar (24 h)", investigacion: "Investigación INDEMIN", destinatarios: ["Supervisor / Jefe de terreno", "Jefatura SSO INDEMIN", "Gerencia de Operaciones", "Comité Paritario"],
+    expediente: "Informe y boletín", cierre: ["Informe de investigación", "Causa raíz identificada", "Plan de acción verificado", "Boletín"] },
+  D: { nombre: "Accidente alto potencial lesión o daño material", reporte: "Boletín preliminar (24 h)", investigacion: "Investigación INDEMIN. Comisión: Jefatura SSO, supervisor y Comité", destinatarios: ["Gerencia General (revisa y aprueba)", "Jefatura SSO", "Comité Paritario"],
+    expediente: "Informe, DIAT, boletín", cierre: ["Informe aprobado por Gerencia General", "Causa raíz identificada", "DIAT y alta (si hubo lesión)", "Boletín"] },
+  nota: "Cada reporte abre un expediente. Se cierra cuando todos los requisitos de cierre están cargados en él."
 };
-/* Categoría A–E calculada desde clasificación, potencialidad, daño material y tiempo perdido */
+/* Categoría según flujo NOTFLASH 3.11: A hallazgo; B1/B2 cuasi bajo/alto; C/D accidente bajo/alto */
 function categoria(i) {
   if (!i || !i.secundaria) return "";
-  var acc = EHS.isAcc(i) || (i.principal === "Medio ambiente" && !EHS.isHall(i));
-  if (EHS.potencial(i) === "Alto Potencial" && (acc || i.danoMaterial === "Sí")) return "E";
+  var alto = EHS.potencial(i) === "Alto Potencial";
   if (EHS.isHall(i)) return "A";
-  if (EHS.isCuasi(i)) return "B";
+  if (EHS.isCuasi(i)) return alto ? "B2" : "B1";
+  var acc = EHS.isAcc(i) || (i.principal === "Medio ambiente" && !EHS.isHall(i));
   if (!acc) return "";
-  var t = String(i.tipoLesion || "");
-  if (+i.diasPerdidos > 0 || /CTP|con tiempo perdido/i.test(t) || t === "Fatal") return "D";
-  return "C";
+  return alto ? "D" : "C";
+}
+/* Requisitos de cierre de un evento: [{n, t, opcional}] (DIAT opcional si no hubo lesionado) */
+function requisitosCierre(i) {
+  var c = categoria(i) || i.catFija; if (!c || !GUIA[c]) return [];
+  return GUIA[c].cierre.map(function (t, k) { return { n: k + 1, t: t, opcional: /si hubo lesi/i.test(t) && i.lesionado !== "Sí" }; });
 }
 /* Requisitos de cierre faltantes: checklist de la categoría + acciones abiertas */
 function faltantesCierre(i) {
-  return []; /* El checklist de cierre ya no bloquea el guardado */
-  var c = categoria(i), ck = i.cierreChecklist || {}, out = [];
-  if (!c) out.push("categoría (complete la clasificación)");
-  else GUIA[c].cierre.forEach(function (t) { if (!ck[t]) out.push(t); });
-  var open = (i.plan || []).filter(function (a) { return (String(a.accion || "").trim() || String(a.resp || "").trim()) && a.estado !== "Cerrada"; }).length;
-  if (open) out.push(open + (open > 1 ? " acciones del plan abiertas" : " acción del plan abierta"));
-  return out;
+  if (i && i.cierreExp) return [];
+  return ["el cierre se hace en el Expediente, cuando todos los requisitos de cierre estén cargados"];
 }
 
 /* ===== Núcleo: catálogos, estado, utilidades ===== */
@@ -982,12 +980,12 @@ var Incidentes = {
     if (!box) return;
     if (c === H.guiaCat) return;
     H.guiaCat = c;
-    if (!c) { box.innerHTML = '<div class="x-guia"><h4>Guía de reportabilidad</h4><p class="x-status">Complete la clasificación y la potencialidad para calcular la categoría (A–E).</p></div>'; return; }
+    if (!c) { box.innerHTML = '<div class="x-guia"><h4>Guía de reportabilidad</h4><p class="x-status">Complete la clasificación y la potencialidad para calcular la categoría (A, B1, B2, C o D).</p></div>'; return; }
     var g = GUIA[c], ck = i.cierreChecklist || {};
     box.innerHTML = '<div class="x-guia" aria-label="Guía de reportabilidad, categoría ' + c + '"><h4>Guía de reportabilidad · Categoría ' + c + ' <span class="x-cat">' + c + "</span> " + esc(g.nombre) + "</h4>" +
       "<dl><dt>Reporte</dt><dd>" + esc(g.reporte) + "</dd><dt>Investigación</dt><dd>" + esc(g.investigacion) + "</dd><dt>Destinatarios</dt><dd>" + esc(g.destinatarios.join(" · ")) + "</dd></dl>" +
-      '<div><p class="x-status">Requisitos de cierre</p><ul>' + g.cierre.map(function (t, k) {
-        return '<li><label class="x-check"><input type="checkbox" data-cl="' + k + '"' + (ck[t] ? " checked" : "") + " /> " + esc(t) + "</label></li>";
+      '<div><p class="x-status">Requisitos de cierre (se cargan en el Expediente)</p><ul>' + g.cierre.map(function (t) {
+        return "<li>" + esc(t) + "</li>";
       }).join("") + "</ul></div>" +
       '<p class="fineprint">' + esc(GUIA.nota) + "</p></div>";
   },
@@ -1234,6 +1232,7 @@ var Incidentes = {
     if (!LT.aplica(i)) { i.tipoLesion = ""; i.tratMedico = ""; i.diasPerdidos = ""; i.fechaAlta = ""; i.diat = ""; }
     else { if (LT.code(i) !== "STP") i.tratMedico = ""; if (LT.code(i) !== "CTP") i.diasPerdidos = ""; }
     i.potencial = EHS.potencial(i);
+    i.categoria = categoria(i);
     if (Incidentes.isNew) i.fReporte = toLocalInput(new Date());
     i.plan = i.plan.filter(function (a) { return a.accion.trim() || a.resp.trim(); });
     var nuevas = Fotos.separar(i);
@@ -2578,7 +2577,15 @@ var EXP_MIME = {
 };
 var Exp = {
   id: "expedientes", label: "Expedientes", order: 3,
-  view: "list", q: "", incId: null, data: null, loadedFor: null, loading: false, busy: "",
+  view: "list", q: "", incId: null, data: null, loadedFor: null, loading: false, busy: "", autoTried: {}, todos: null, todosLoading: false, fEstado: "", fContrato: "", fAnio: "",
+  estado: function () { var d = Exp.data; return (d && d.registro && d.registro.estado) || "Abierto"; },
+  bloqueado: function () { var e = Exp.estado(); return e === "Cerrado" || (e === "Enviado a validación" && !Auth.isAdmin()); },
+  estadoFlag: function (e) {
+    e = e || "Abierto";
+    var cls = e === "Cerrado" ? "x-flag--ok" : e === "Devuelto" ? "x-flag--red" : e === "Enviado a validación" ? "x-flag--warn" : "";
+    return '<span class="x-flag ' + cls + '">' + esc(e) + "</span>";
+  },
+  reg: function (id) { return (Exp.todos || []).filter(function (r) { return r.id === id; })[0] || null; },
   authReady: function () { return typeof Auth !== "undefined" && !!Auth && typeof Auth.canExp === "function"; },
   ok: function () { return Exp.authReady() && Auth.canExp(); },
   canDel: function () { return Exp.authReady() && Auth.canExpDel(); },
@@ -2591,7 +2598,13 @@ var Exp = {
         return j;
       });
   },
-  inc: function (id) { return (State.incidentes || []).filter(function (x) { return x.id === id; })[0] || null; },
+  inc: function (id) {
+    var i = (State.incidentes || []).filter(function (x) { return x.id === id; })[0];
+    if (i) return i;
+    var r = Exp.reg(id); if (!r) return null;
+    var x = r.incidente || {};
+    return { id: id, folio: x.folio || r.numero, titulo: x.titulo || "", fecha: x.fecha || r.fecha, principal: x.principal || "", secundaria: x.secundaria || "", frente: x.frente || "", area: x.area || "", historico: true, catFija: r.categoria };
+  },
   openFor: function (id) {
     if (!Exp.ok()) { Auth.toast("El expediente es solo para SSO y supervisores"); return; }
     Exp.view = "detail"; Exp.incId = id; Exp.loadedFor = null; Exp.data = null; Exp.busy = "";
@@ -2600,14 +2613,14 @@ var Exp = {
   init: function (el) {
     el.innerHTML =
       '<div class="head"><p class="head__eyebrow">Evidencia por evento</p><h2>Expedientes de incidentes</h2>' +
-      '<p class="head__sub">Una carpeta por evento con Reporte Flash, fotos, investigación, DIAT y cierre.</p></div>' +
+      '<p class="head__sub">Cada reporte abre un expediente. Se cierra al cargar todos sus requisitos de cierre.</p></div>' +
       '<div id="exp-list"></div><div id="exp-detail" hidden></div>';
     el.addEventListener("input", function (e) {
       if (e.target.id === "exp-q") { Exp.q = e.target.value; Exp.renderRows(); }
     });
     el.addEventListener("change", function (e) {
       var f = e.target.closest && e.target.closest("input[data-exp-file]");
-      if (f) { var files = [].slice.call(f.files || []); var k = +f.dataset.expFile; f.value = ""; Exp.upload(k, files); }
+      if (f) { var files = [].slice.call(f.files || []); var k = +f.dataset.expFile; var rq = f.dataset.expReq ? +f.dataset.expReq : 0; f.value = ""; Exp.upload(k, files, rq); }
     });
     el.addEventListener("click", Exp.onClick);
   },
@@ -2625,44 +2638,95 @@ var Exp = {
   lugar: function (i) { return [i.area, i.frente].filter(Boolean).join(" · ") || "—"; },
   clasif: function (i) { return [i.principal, i.secundaria].filter(Boolean).join(" · ") || "—"; },
   catFlag: function (i) {
-    var c = categoria(i);
-    return c ? '<span class="x-flag" title="' + esc(GUIA[c].nombre) + '">Cat. ' + c + "</span>" : '<span class="x-flag">Sin categoría</span>';
+    var c = categoria(i) || i.catFija;
+    return c && GUIA[c] ? '<span class="x-flag" title="' + esc(GUIA[c].nombre) + '">Cat. ' + c + "</span>" : '<span class="x-flag">Sin categoría</span>';
   },
   renderList: function () {
-    var box = $("#exp-list");
-    if (!box.firstChild) {
-      box.innerHTML = '<div class="x-toolbar"><label class="x-field x-field--wide"><span>Buscar</span><input type="search" id="exp-q" placeholder="N°, título, clasificación, área…" /></label></div>' +
-        '<p class="x-status" id="exp-count" style="margin-top:14px"></p><div id="exp-table" style="margin-top:8px"></div>';
+    var box = $("#exp-list"), adm = Auth.isAdmin();
+    if (!box.firstChild || box.dataset.adm !== String(adm)) {
+      box.dataset.adm = String(adm);
+      box.innerHTML = (adm ? '<div class="x-guia" style="margin-bottom:12px"><h4>Administración de expedientes</h4><p class="x-status">Todos los expedientes de todos los contratos, incluido el historial. Abra uno para revisar sus archivos, validarlo y cerrarlo, o devolverlo con observaciones.</p></div>' : "") +
+        '<div class="x-toolbar"><label class="x-field x-field--wide"><span>Buscar</span><input type="search" id="exp-q" placeholder="N°, título, clasificación, área…" /></label>' +
+        (adm ? '<label class="x-field"><span>Estado</span><select id="exp-fe"></select></label><label class="x-field"><span>Contrato / faena</span><select id="exp-fc"></select></label><label class="x-field"><span>Año</span><select id="exp-fa"></select></label>' : "") +
+        '</div><p class="x-status" id="exp-count" style="margin-top:14px"></p><div id="exp-table" style="margin-top:8px"></div>';
+      if (adm) ["exp-fe", "exp-fc", "exp-fa"].forEach(function (sid) {
+        $("#" + sid).addEventListener("change", function (e) { Exp[{ "exp-fe": "fEstado", "exp-fc": "fContrato", "exp-fa": "fAnio" }[sid]] = e.target.value; Exp.renderRows(); });
+      });
     }
     $("#exp-q").value = Exp.q;
+    if (adm && !Exp.todos && !Exp.todosLoading) {
+      Exp.todosLoading = true;
+      Exp.call({ action: "expedienteTodos" })
+        .then(function (j) { Exp.todos = j.expedientes || []; })
+        .catch(function (err) { Exp.todos = []; Auth.toast(err.message); })
+        .then(function () { Exp.todosLoading = false; if (App.current === "expedientes" && Exp.view === "list") Exp.renderRows(); });
+    }
     Exp.renderRows();
   },
+  /* Filas: eventos locales + expedientes del registro (admin), sin duplicar */
+  filas: function () {
+    var out = {}, list = [];
+    (State.incidentes || []).forEach(function (i) { out[i.id] = { id: i.id, inc: i, reg: Exp.reg(i.id) }; });
+    (Exp.todos || []).forEach(function (r) { if (!out[r.id]) out[r.id] = { id: r.id, inc: Exp.inc(r.id), reg: r }; });
+    Object.keys(out).forEach(function (k) { list.push(out[k]); });
+    return list;
+  },
   renderRows: function () {
-    var all = State.incidentes || [], q = Exp.q.trim().toLowerCase();
-    var rows = all.filter(function (i) {
+    var adm = Auth.isAdmin(), q = Exp.q.trim().toLowerCase(), all = Exp.filas();
+    if (adm) {
+      var opt = function (sid, vals, cur, todos) { var el = $("#" + sid); if (!el) return; el.innerHTML = '<option value="">' + todos + "</option>" + vals.map(function (v) { return "<option" + (v === cur ? " selected" : "") + ">" + esc(v) + "</option>"; }).join(""); };
+      var uniq = function (f) { var m = {}; all.forEach(function (x) { var v = f(x); if (v) m[v] = 1; }); return Object.keys(m).sort(); };
+      opt("exp-fe", ["Sin expediente", "Abierto", "Enviado a validación", "Devuelto", "Cerrado"], Exp.fEstado, "Todos");
+      opt("exp-fc", uniq(function (x) { return x.inc && x.inc.frente; }), Exp.fContrato, "Todos");
+      opt("exp-fa", uniq(function (x) { return String((x.inc && x.inc.fecha) || (x.reg && x.reg.fecha) || "").slice(0, 4); }).reverse(), Exp.fAnio, "Todos");
+    }
+    var est = function (x) { return x.reg ? (x.reg.estado || "Abierto") : "Sin expediente"; };
+    var rows = all.filter(function (x) {
+      var i = x.inc || {};
+      if (adm && Exp.fEstado && est(x) !== Exp.fEstado) return false;
+      if (adm && Exp.fContrato && i.frente !== Exp.fContrato) return false;
+      if (adm && Exp.fAnio && String(i.fecha || (x.reg && x.reg.fecha) || "").slice(0, 4) !== Exp.fAnio) return false;
       if (!q) return true;
-      return [i.folio, i.titulo, i.principal, i.secundaria, i.area, i.frente, i.mandante, categoria(i) ? "cat. " + categoria(i) : ""].join(" ").toLowerCase().indexOf(q) >= 0;
-    }).sort(function (a, b) { return (b.fEvento || b.fecha || "").localeCompare(a.fEvento || a.fecha || ""); });
-    $("#exp-count").textContent = rows.length + " de " + all.length + " eventos";
+      return [i.folio, i.titulo, i.principal, i.secundaria, i.area, i.frente, x.reg && x.reg.numero, categoria(i) ? "cat. " + categoria(i) : ""].join(" ").toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) {
+      if (adm) { var pa = est(a) === "Enviado a validación" ? 0 : 1, pb = est(b) === "Enviado a validación" ? 0 : 1; if (pa !== pb) return pa - pb; }
+      return String((b.inc && (b.inc.fEvento || b.inc.fecha)) || "").localeCompare(String((a.inc && (a.inc.fEvento || a.inc.fecha)) || ""));
+    });
+    var pend = all.filter(function (x) { return est(x) === "Enviado a validación"; }).length;
+    $("#exp-count").textContent = rows.length + " de " + all.length + " eventos" + (adm && Exp.todosLoading ? " · cargando expedientes…" : "") + (adm && pend ? " · " + pend + " por validar" : "");
     if (!rows.length) {
       $("#exp-table").innerHTML = '<p class="x-empty">' + (all.length ? "Ningún evento coincide con la búsqueda." : "Aún no hay incidentes registrados.") + "</p>";
       return;
     }
-    $("#exp-table").innerHTML = '<div class="table-wrap"><table><thead><tr><th scope="col">Evento</th><th scope="col">Clasificación</th><th scope="col">Lugar / área</th><th scope="col">Categoría</th><th scope="col"></th></tr></thead><tbody>' +
-      rows.map(function (i) {
+    $("#exp-table").innerHTML = '<div class="table-wrap"><table><thead><tr><th scope="col">Evento</th>' + (adm ? '<th scope="col">Expediente</th><th scope="col">Contrato / faena</th>' : '<th scope="col">Clasificación</th><th scope="col">Lugar / área</th>') + '<th scope="col">Categoría</th>' + (adm ? '<th scope="col">Estado</th>' : "") + '<th scope="col"></th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        var i = x.inc || { id: x.id };
         return "<tr>" +
           '<th scope="row" class="rowhead">' + esc(i.folio || "—") + "<small>" + fmtD(i.fecha) + (i.hora ? " · " + esc(i.hora) : "") + "</small>" + (i.titulo ? "<small>" + esc(i.titulo) + "</small>" : "") + "</th>" +
-          '<td data-label="Clasificación">' + esc(Exp.clasif(i)) + "</td>" +
-          '<td data-label="Lugar / área">' + esc(Exp.lugar(i)) + "</td>" +
+          (adm ? '<td data-label="Expediente">' + esc((x.reg && x.reg.numero) || "—") + "</td>" + '<td data-label="Contrato / faena">' + esc(i.frente || "—") + "</td>"
+            : '<td data-label="Clasificación">' + esc(Exp.clasif(i)) + "</td>" + '<td data-label="Lugar / área">' + esc(Exp.lugar(i)) + "</td>") +
           '<td data-label="Categoría"><div class="x-flags">' + Exp.catFlag(i) + "</div></td>" +
-          '<td><div class="x-actions"><button class="btn x-btn-strong" type="button" data-exp="ver" data-id="' + esc(i.id) + '">Ver expediente</button></div></td></tr>';
+          (adm ? '<td data-label="Estado"><div class="x-flags">' + (x.reg ? Exp.estadoFlag(est(x)) : '<span class="x-flag">Sin expediente</span>') + "</div></td>" : "") +
+          '<td><div class="x-actions"><button class="btn x-btn-strong" type="button" data-exp="ver" data-id="' + esc(x.id) + '">' + (adm && est(x) === "Enviado a validación" ? "Revisar" : "Ver expediente") + "</button></div></td></tr>";
       }).join("") + "</tbody></table></div>";
   },
   load: function () {
     var id = Exp.incId;
     Exp.loading = true; Exp.loadedFor = id; Exp.renderDetail();
     Exp.call({ action: "expedienteListar", id: id })
-      .then(function (j) { if (Exp.incId !== id) return; Exp.data = j; })
+      .then(function (j) {
+        if (Exp.incId !== id) return;
+        /* Cada reporte debe tener expediente: si falta, se abre automáticamente */
+        var i = Exp.inc(id);
+        if (j && !j.abierto && i && !Exp.autoTried[id]) {
+          Exp.autoTried[id] = true;
+          return Exp.call({ action: "expedienteAbrir", id: id, categoria: categoria(i), fecha: i.fecha })
+            .then(function () { return Exp.call({ action: "expedienteListar", id: id }); })
+            .then(function (j2) { if (Exp.incId === id) Exp.data = j2; })
+            .catch(function (err) { if (Exp.incId === id) { Exp.data = j; Auth.toast("No se pudo abrir el expediente: " + err.message); } });
+        }
+        Exp.data = j;
+      })
       .catch(function (err) { if (Exp.incId !== id) return; Exp.data = null; Exp.loadedFor = null; Exp.error = err.message; Auth.toast(err.message); })
       .then(function () { if (Exp.incId !== id) return; Exp.loading = false; Exp.renderDetail(); });
   },
@@ -2692,7 +2756,7 @@ var Exp = {
       '<td data-label="Tamaño">' + Exp.fmtSize(a.bytes != null ? a.bytes : (a.tamano != null ? a.tamano : a.size)) + "</td>" +
       '<td data-label="Subido por">' + esc(a.subidoPor || "—") + "</td>" +
       '<td><div class="x-actions"><button class="btn" type="button" data-exp="dl" data-file="' + esc(a.fileId || a.id) + '" data-nombre="' + esc(a.nombre || "archivo") + '" data-mime="' + esc(a.mime || "") + '">Descargar</button>' +
-      (Exp.canDel() ? '<button class="btn x-danger" type="button" data-exp="del" data-file="' + esc(a.fileId || a.id) + '" data-nombre="' + esc(a.nombre || "archivo") + '">Eliminar</button>' : "") +
+      (Exp.canDel() && !Exp.bloqueado() ? '<button class="btn x-danger" type="button" data-exp="del" data-file="' + esc(a.fileId || a.id) + '" data-nombre="' + esc(a.nombre || "archivo") + '">Eliminar</button>' : "") +
       "</div></td></tr>";
   },
   fileTable: function (list) {
@@ -2710,7 +2774,7 @@ var Exp = {
     var head = '<div class="x-actions"><button class="btn" type="button" data-exp="back">← Volver</button></div>' +
       '<div class="x-group" style="margin-top:14px"><h3>' + esc(i.folio || "Incidente") + (i.titulo ? " · " + esc(i.titulo) : "") + "</h3>" +
       '<p class="x-status">' + fmtD(i.fecha) + (i.hora ? " " + esc(i.hora) : "") + " · " + esc(Exp.clasif(i)) + " · " + esc(Exp.lugar(i)) + "</p>" +
-      '<div class="x-flags">' + Exp.catFlag(i) + (d && d.abierto ? '<span class="x-flag x-flag--ok">' + esc(d.numero || "Expediente abierto") + "</span>" : "") + "</div></div>";
+      '<div class="x-flags">' + Exp.catFlag(i) + (d && d.abierto ? '<span class="x-flag x-flag--ok">' + esc(d.numero || "Expediente abierto") + "</span>" + Exp.estadoFlag(Exp.estado()) : "") + "</div></div>";
     var body;
     if (Exp.loading) body = '<p class="x-empty" role="status">Cargando expediente…</p>';
     else if (!d) body = '<p class="x-empty">No fue posible cargar el expediente.</p><div class="x-actions"><button class="btn" type="button" data-exp="retry">Reintentar</button></div>';
@@ -2719,20 +2783,78 @@ var Exp = {
       '<div class="x-actions"><button class="btn x-btn-strong" type="button" data-exp="abrir"' + (busy ? " disabled" : "") + ">" + (busy ? "Abriendo…" : "Abrir expediente") + "</button></div></div>";
     else {
       var groups = EXP_CARPETAS.map(function () { return []; }), otros = [];
-      (d.archivos || []).forEach(function (a) { var k = Exp.secIdx(a.carpeta); if (k >= 0) groups[k].push(a); else otros.push(a); });
+      var reqs = requisitosCierre(i), porReq = {};
+      (d.archivos || []).forEach(function (a) {
+        var k = Exp.secIdx(a.carpeta), m = /^R(\d+) - /.exec(a.nombre || "");
+        if (k === 4 && m && +m[1] <= reqs.length) { (porReq[+m[1]] = porReq[+m[1]] || []).push(a); return; }
+        if (k >= 0) groups[k].push(a); else otros.push(a);
+      });
       body = '<div class="x-guia" style="margin-top:14px"><dl><dt>N° de expediente</dt><dd><strong>' + esc(d.numero || "—") + "</strong></dd><dt>Carpeta</dt><dd>" + esc(d.carpeta || "—") + "</dd></dl></div>" +
         '<p class="x-status" role="status" aria-live="polite" style="margin-top:10px">' + esc(Exp.busy) + "</p>" +
+        Exp.reqHtml(i, reqs, porReq, busy) +
         EXP_CARPETAS.map(function (c, k) {
           var list = groups[k];
           return '<section class="x-group" style="margin-top:14px" aria-label="' + esc(EXP_LABELS[k]) + '">' +
             '<div class="x-sec-head" style="justify-content:space-between;flex-wrap:wrap"><div><h3>' + esc(EXP_LABELS[k]) + "</h3><p>" + list.length + (list.length === 1 ? " archivo" : " archivos") + "</p></div>" +
-            '<label class="btn" style="cursor:pointer' + (busy ? ";opacity:.5;pointer-events:none" : "") + '">Subir archivo<input type="file" multiple hidden accept="' + EXP_ACCEPT + '" data-exp-file="' + k + '"' + (busy ? " disabled" : "") + " /></label></div>" +
+            (Exp.bloqueado() ? "" : '<label class="btn" style="cursor:pointer' + (busy ? ";opacity:.5;pointer-events:none" : "") + '">Subir archivo<input type="file" multiple hidden accept="' + EXP_ACCEPT + '" data-exp-file="' + k + '"' + (busy ? " disabled" : "") + " /></label>") + "</div>" +
             (list.length ? Exp.fileTable(list) : '<p class="x-status">Sin archivos.</p>') + "</section>";
         }).join("") +
         (otros.length ? '<section class="x-group" style="margin-top:14px" aria-label="Otros archivos"><div class="x-sec-head"><div><h3>Otros archivos</h3><p>Archivos fuera de las carpetas estándar.</p></div></div>' + Exp.fileTable(otros) + "</section>" : "") +
         '<p class="fineprint" style="margin-top:10px">Formatos: JPG, PNG, PDF, PowerPoint, Word y Excel. Máximo 10 MB por archivo.</p>';
     }
     box.innerHTML = head + body;
+  },
+  /* Requisitos de cierre: un espacio de carga por requisito (se guardan en 05 Cierre como "R<n> - archivo") */
+  reqHtml: function (i, reqs, porReq, busy) {
+    var c = categoria(i) || i.catFija;
+    if (!c || !GUIA[c]) return '<section class="x-group" style="margin-top:14px"><h3>Requisitos de cierre</h3><p class="x-status">Complete la clasificación del reporte para ver los requisitos de cierre.</p></section>';
+    var obl = reqs.filter(function (r) { return !r.opcional; }).length;
+    var faltan = reqs.filter(function (r) { return !r.opcional && !(porReq[r.n] || []).length; }).length;
+    var rg = (Exp.data && Exp.data.registro) || {}, est = Exp.estado(), lock = Exp.bloqueado(), adm = Auth.isAdmin();
+    var info = est === "Cerrado" ? "Validado y cerrado el " + Exp.fmtFecha(rg.validadoFecha) + (rg.validadoPor ? " por " + esc(rg.validadoPor) : "") + ". Queda en el historial en solo lectura."
+      : est === "Enviado a validación" ? "Enviado a validación el " + Exp.fmtFecha(rg.enviadoFecha) + (rg.enviadoPor ? " por " + esc(rg.enviadoPor) : "") + (adm ? ". Revise los archivos y valide." : ". Espera la validación del administrador.")
+      : faltan ? "Faltan " + faltan + " de " + obl + " requisitos. Al completarlos, envíe a validación." : "Todos los requisitos están cargados. Envíe el expediente a validación.";
+    var btns = "";
+    if (est === "Enviado a validación" && adm) btns = '<button class="btn x-btn-strong" type="button" data-exp="validar"' + (busy ? " disabled" : "") + ">Validar y cerrar</button>" +
+      '<button class="btn" type="button" data-exp="devolver"' + (busy ? " disabled" : "") + ">Devolver</button>";
+    else if (est === "Abierto" || est === "Devuelto") btns = '<button class="btn x-btn-strong" type="button" data-exp="enviar"' + (faltan || busy ? " disabled" : "") + ">Enviar a validación</button>";
+    return '<section class="x-group" style="margin-top:14px" aria-label="Requisitos de cierre">' +
+      '<div class="x-sec-head" style="justify-content:space-between;flex-wrap:wrap"><div><h3>Requisitos de cierre · Cat. ' + esc(c) + " " + Exp.estadoFlag(est) + "</h3><p>" + info + "</p>" +
+      (est === "Devuelto" && rg.comentario ? '<p class="x-status"><strong>Observación del administrador:</strong> ' + esc(rg.comentario) + "</p>" : "") + "</div>" +
+      '<div class="x-actions">' + btns + "</div></div>" +
+      reqs.map(function (r) {
+        var list = porReq[r.n] || [], ok = list.length > 0;
+        return '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--stroke-secondary)">' +
+          '<div class="x-sec-head" style="justify-content:space-between;flex-wrap:wrap"><div><h4 style="margin:0">' + (ok ? "☑ " : "☐ ") + esc(r.t) + "</h4><p>" +
+          (ok ? list.length + (list.length === 1 ? " archivo" : " archivos") : r.opcional ? "No aplica: el reporte no registra lesionado." : "Pendiente") + "</p></div>" +
+          (lock ? "" : '<label class="btn" style="cursor:pointer' + (busy ? ";opacity:.5;pointer-events:none" : "") + '">Cargar<input type="file" multiple hidden accept="' + EXP_ACCEPT + '" data-exp-file="4" data-exp-req="' + r.n + '"' + (busy ? " disabled" : "") + " /></label>") + "</div>" +
+          (ok ? Exp.fileTable(list) : "") + "</div>";
+      }).join("") + "</section>";
+  },
+  accion: function (action, extra, okMsg, after) {
+    var id = Exp.incId, i = Exp.inc(id); if (!i) return;
+    Exp.busy = "Guardando…"; Exp.renderDetail();
+    Exp.call(Object.assign({ action: action, id: id, categoria: categoria(i) || i.catFija || "", fecha: i.fecha }, extra || {}))
+      .then(function (j) { if (Exp.incId === id) Exp.data = j; Exp.todos = null; Auth.toast(okMsg); if (after) after(i, j); })
+      .catch(function (err) { Auth.toast(err.message); })
+      .then(function () { Exp.busy = ""; if (Exp.incId === id) Exp.renderDetail(); });
+  },
+  enviar: function () {
+    if (!confirm("¿Enviar el expediente a validación? No podrá modificarlo mientras el administrador lo revisa.")) return;
+    Exp.accion("expedienteEnviar", null, "Expediente enviado a validación");
+  },
+  validar: function (cerrar) {
+    if (!Auth.isAdmin()) return;
+    var com = "";
+    if (cerrar) { if (!confirm("¿Validar y cerrar el expediente? Quedará en el historial en solo lectura y el reporte pasará a Cerrado.")) return; }
+    else { com = prompt("Motivo de la devolución (qué falta o qué corregir):", ""); if (com === null) return; if (!com.trim()) { Auth.toast("Indique el motivo de la devolución"); return; } }
+    Exp.accion("expedienteValidar", { decision: cerrar ? "cerrar" : "devolver", comentario: com }, cerrar ? "Expediente validado y cerrado" : "Expediente devuelto", function (i, j) {
+      if (!cerrar || i.historico) return;
+      var rg = (j && j.registro) || {};
+      i.cierreExp = { fecha: rg.validadoFecha || new Date().toISOString(), por: rg.validadoPor || "" };
+      i.estado = "Cerrado";
+      if (typeof AutoSave !== "undefined") AutoSave.save();
+    });
   },
   mime: function (f) {
     if (f.type) return f.type;
@@ -2747,7 +2869,7 @@ var Exp = {
       r.readAsDataURL(f);
     });
   },
-  upload: function (k, files) {
+  upload: function (k, files, rq) {
     if (!files.length || Exp.busy) return;
     var big = files.filter(function (f) { return f.size > EXP_MAX; });
     if (big.length) Auth.toast(big.length === 1 ? "“" + big[0].name + "” supera los 10 MB y no se subirá." : big.length + " archivos superan los 10 MB y no se subirán.");
@@ -2759,7 +2881,7 @@ var Exp = {
       var f = files[n];
       Exp.busy = "Subiendo " + (n + 1) + " de " + files.length + "…"; Exp.renderDetail();
       return Exp.read(f).then(function (data) {
-        return Exp.call({ action: "expedienteSubir", id: id, carpeta: EXP_CARPETAS[k], nombre: f.name, mime: Exp.mime(f), data: data });
+        return Exp.call({ action: "expedienteSubir", id: id, carpeta: EXP_CARPETAS[k], nombre: (rq ? "R" + rq + " - " : "") + f.name, mime: Exp.mime(f), data: data });
       }).then(function (j) { last = j; n++; return next(); });
     }
     next().then(function () { Auth.toast(files.length === 1 ? "Archivo subido" : files.length + " archivos subidos"); })
@@ -2788,7 +2910,7 @@ var Exp = {
     if (!b || b.disabled) return;
     var k = b.dataset.exp;
     if (k === "ver") Exp.openFor(b.dataset.id);
-    else if (k === "back") { Exp.view = "list"; Exp.incId = null; Exp.data = null; Exp.loadedFor = null; Exp.busy = ""; App.refresh(); window.scrollTo(0, 0); }
+    else if (k === "back") { Exp.todos = null; Exp.view = "list"; Exp.incId = null; Exp.data = null; Exp.loadedFor = null; Exp.busy = ""; App.refresh(); window.scrollTo(0, 0); }
     else if (k === "retry") { Exp.loadedFor = null; Exp.renderDetail(); }
     else if (k === "abrir") {
       var i = Exp.inc(Exp.incId), id = Exp.incId; if (!i) return;
@@ -2798,6 +2920,10 @@ var Exp = {
         .catch(function (err) { Auth.toast(err.message); })
         .then(function () { Exp.busy = ""; if (Exp.incId === id) Exp.renderDetail(); });
     }
+    else if (k === "enviar") Exp.enviar();
+    else if (k === "validar") Exp.validar(true);
+    else if (k === "devolver") Exp.validar(false);
+    else if (k === "f-estado" || k === "f-contrato" || k === "f-anio") return;
     else if (k === "dl") Exp.download(b.dataset.file, b.dataset.nombre, b.dataset.mime);
     else if (k === "del") {
       if (!Exp.canDel() || !confirm("¿Eliminar “" + b.dataset.nombre + "” del expediente? Esta acción no se puede deshacer.")) return;
