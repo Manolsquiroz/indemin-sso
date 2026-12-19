@@ -2503,7 +2503,7 @@ var Inicio = {
     { mod: "dashboard", name: "Gestión Reportabilidad", bg: "#005F7F", icon: "bars" },
     { mod: "expedientes", name: "Expedientes", bg: "#004A63", icon: "folder" },
     { chat: true, name: "Asistente IA", bg: "#00799F", icon: "chat" },
-    { name: "Verificaciones", bg: "#89DC65", fg: "#101820", icon: "shield" },
+    { verif: true, name: "Verificaciones", bg: "#89DC65", fg: "#101820", icon: "shield" },
     { name: "Lecciones Aprendidas", bg: "#2F7590", icon: "bulb" },
     { name: "Gestión de Cambio", bg: "#C9822F", fg: "#101820", icon: "cycle" },
     { name: "Escuelita de Riesgos", bg: "#2F5E70", icon: "cap" },
@@ -2511,6 +2511,7 @@ var Inicio = {
     { name: "Fatiga y Somnolencia", bg: "#5E8F4B", fg: "#101820", icon: "moon" },
     { name: "Inspecciones / CheckList", bg: "#2A3540", icon: "list" }
   ],
+  isAdm: function () { return typeof Auth !== "undefined" && !!Auth && typeof Auth.isAdmin === "function" && Auth.isAdmin(); },
   svg: function (k) { return '<svg class="x-tile__ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + Inicio.ICONS[k] + "</svg>"; },
   init: function (el) {
     el.innerHTML =
@@ -2522,16 +2523,19 @@ var Inicio = {
       "</div>";
     el.addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("[data-chat-open]")) { Chat.open(); return; }
+      if (e.target.closest && e.target.closest("[data-verif]")) { Exp.abrirVerif(); return; }
       var b = e.target.closest && e.target.closest("[data-go]");
-      if (b) { App.show(b.dataset.go); window.scrollTo(0, 0); }
+      if (b) { if (b.dataset.go === "expedientes") Exp.modo = "normal"; App.show(b.dataset.go); window.scrollTo(0, 0); }
     });
   },
   /* Grilla de accesos; se reconstruye si cambia el permiso de Expedientes */
   portal: function () {
-    Inicio._exp = Exp.ok();
+    Inicio._exp = Exp.ok(); Inicio._adm = Inicio.isAdm();
     return '<div class="x-portal">' + Inicio.TILES.map(function (t) {
         var st = 'style="--tile:' + t.bg + (t.fg ? ";--tile-ink:" + t.fg : "") + '"';
         if (t.mod === "expedientes" && !Inicio._exp) return '<div class="x-tile x-tile--soon" ' + st + ' aria-disabled="true" role="img" aria-label="' + esc(t.name) + ', solo SSO y supervisores"><span class="x-tile__soon">Solo SSO y supervisores</span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></div>";
+        if (t.verif) return Inicio._adm ? '<button type="button" class="x-tile" ' + st + ' data-verif aria-label="Verificaciones: validar y cerrar expedientes">' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>"
+          : '<div class="x-tile x-tile--soon" ' + st + ' aria-disabled="true" role="img" aria-label="' + esc(t.name) + ', solo administrador"><span class="x-tile__soon">Solo administrador</span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></div>";
         if (t.chat) return '<button type="button" class="x-tile" ' + st + ' data-chat-open aria-label="Abrir Asistente IA">' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
         if (t.mod) return '<button type="button" class="x-tile" ' + st + ' data-go="' + t.mod + '">' + '<span class="x-tile__badge" data-badge="' + t.mod + '" hidden></span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></button>";
         return '<div class="x-tile x-tile--soon" ' + st + ' aria-disabled="true" role="img" aria-label="' + esc(t.name) + ', próximamente"><span class="x-tile__soon">Próximamente</span>' + Inicio.svg(t.icon) + '<span class="x-tile__name">' + esc(t.name) + "</span></div>";
@@ -2550,7 +2554,7 @@ var Inicio = {
     };
   },
   render: function (el) {
-    if (Exp.ok() !== Inicio._exp) { var pg = el.querySelector(".x-portal"); if (pg) pg.outerHTML = Inicio.portal(); }
+    if (Exp.ok() !== Inicio._exp || Inicio.isAdm() !== Inicio._adm) { var pg = el.querySelector(".x-portal"); if (pg) pg.outerHTML = Inicio.portal(); }
     var c = Inicio.counts();
     Array.prototype.forEach.call(el.querySelectorAll("[data-badge]"), function (b) {
       var v = c[b.dataset.badge] || [0, ""];
@@ -2577,7 +2581,14 @@ var EXP_MIME = {
 };
 var Exp = {
   id: "expedientes", label: "Expedientes", order: 3,
-  view: "list", q: "", incId: null, data: null, loadedFor: null, loading: false, busy: "", autoTried: {}, todos: null, todosLoading: false, fEstado: "", fContrato: "", fAnio: "",
+  view: "list", q: "", incId: null, data: null, loadedFor: null, loading: false, busy: "", autoTried: {}, modo: "normal",
+  adm: function () { return Exp.modo === "admin" && Inicio.isAdm(); },
+  abrirVerif: function () {
+    if (!Auth.isAdmin()) { Auth.toast("Verificaciones es solo para el administrador"); return; }
+    Exp.modo = "admin"; Exp.view = "list"; Exp.incId = null; Exp.data = null; Exp.loadedFor = null; Exp.todos = null;
+    App.show("expedientes"); window.scrollTo(0, 0);
+  },
+  todos: null, todosLoading: false, fEstado: "", fContrato: "", fAnio: "",
   estado: function () { var d = Exp.data; return (d && d.registro && d.registro.estado) || "Abierto"; },
   bloqueado: function () { var e = Exp.estado(); return e === "Cerrado" || (e === "Enviado a validación" && !Auth.isAdmin()); },
   estadoFlag: function (e) {
@@ -2630,6 +2641,9 @@ var Exp = {
       return;
     }
     if (!Exp.ok()) { Auth.toast("El expediente es solo para SSO y supervisores"); App.show(App.HOME); return; }
+    var hd = el.querySelector(".head");
+    if (hd) hd.innerHTML = Exp.adm() ? '<p class="head__eyebrow">Solo administrador</p><h2>Verificaciones</h2><p class="head__sub">Todos los expedientes de todos los contratos: revise, valide y cierre, o devuelva con observaciones. Historial permanente.</p>'
+      : '<p class="head__eyebrow">Evidencia por evento</p><h2>Expedientes de incidentes</h2><p class="head__sub">Cada reporte abre un expediente. Se cierra al cargar todos sus requisitos de cierre.</p>';
     $("#exp-list").hidden = Exp.view !== "list";
     $("#exp-detail").hidden = Exp.view !== "detail";
     if (Exp.view === "list") Exp.renderList();
@@ -2642,10 +2656,10 @@ var Exp = {
     return c && GUIA[c] ? '<span class="x-flag" title="' + esc(GUIA[c].nombre) + '">Cat. ' + c + "</span>" : '<span class="x-flag">Sin categoría</span>';
   },
   renderList: function () {
-    var box = $("#exp-list"), adm = Auth.isAdmin();
+    var box = $("#exp-list"), adm = Exp.adm();
     if (!box.firstChild || box.dataset.adm !== String(adm)) {
       box.dataset.adm = String(adm);
-      box.innerHTML = (adm ? '<div class="x-guia" style="margin-bottom:12px"><h4>Administración de expedientes</h4><p class="x-status">Todos los expedientes de todos los contratos, incluido el historial. Abra uno para revisar sus archivos, validarlo y cerrarlo, o devolverlo con observaciones.</p></div>' : "") +
+      box.innerHTML = (adm ? '<div class="x-guia" style="margin-bottom:12px"><h4>Verificaciones · Administración de expedientes</h4><p class="x-status">Todos los expedientes de todos los contratos, incluido el historial. Abra uno para revisar sus archivos, validarlo y cerrarlo, o devolverlo con observaciones.</p></div>' : "") +
         '<div class="x-toolbar"><label class="x-field x-field--wide"><span>Buscar</span><input type="search" id="exp-q" placeholder="N°, título, clasificación, área…" /></label>' +
         (adm ? '<label class="x-field"><span>Estado</span><select id="exp-fe"></select></label><label class="x-field"><span>Contrato / faena</span><select id="exp-fc"></select></label><label class="x-field"><span>Año</span><select id="exp-fa"></select></label>' : "") +
         '</div><p class="x-status" id="exp-count" style="margin-top:14px"></p><div id="exp-table" style="margin-top:8px"></div>';
@@ -2667,12 +2681,12 @@ var Exp = {
   filas: function () {
     var out = {}, list = [];
     (State.incidentes || []).forEach(function (i) { out[i.id] = { id: i.id, inc: i, reg: Exp.reg(i.id) }; });
-    (Exp.todos || []).forEach(function (r) { if (!out[r.id]) out[r.id] = { id: r.id, inc: Exp.inc(r.id), reg: r }; });
+    if (Exp.adm()) (Exp.todos || []).forEach(function (r) { if (!out[r.id]) out[r.id] = { id: r.id, inc: Exp.inc(r.id), reg: r }; });
     Object.keys(out).forEach(function (k) { list.push(out[k]); });
     return list;
   },
   renderRows: function () {
-    var adm = Auth.isAdmin(), q = Exp.q.trim().toLowerCase(), all = Exp.filas();
+    var adm = Exp.adm(), q = Exp.q.trim().toLowerCase(), all = Exp.filas();
     if (adm) {
       var opt = function (sid, vals, cur, todos) { var el = $("#" + sid); if (!el) return; el.innerHTML = '<option value="">' + todos + "</option>" + vals.map(function (v) { return "<option" + (v === cur ? " selected" : "") + ">" + esc(v) + "</option>"; }).join(""); };
       var uniq = function (f) { var m = {}; all.forEach(function (x) { var v = f(x); if (v) m[v] = 1; }); return Object.keys(m).sort(); };
@@ -2810,9 +2824,9 @@ var Exp = {
     if (!c || !GUIA[c]) return '<section class="x-group" style="margin-top:14px"><h3>Requisitos de cierre</h3><p class="x-status">Complete la clasificación del reporte para ver los requisitos de cierre.</p></section>';
     var obl = reqs.filter(function (r) { return !r.opcional; }).length;
     var faltan = reqs.filter(function (r) { return !r.opcional && !(porReq[r.n] || []).length; }).length;
-    var rg = (Exp.data && Exp.data.registro) || {}, est = Exp.estado(), lock = Exp.bloqueado(), adm = Auth.isAdmin();
+    var rg = (Exp.data && Exp.data.registro) || {}, est = Exp.estado(), lock = Exp.bloqueado(), adm = Exp.adm();
     var info = est === "Cerrado" ? "Validado y cerrado el " + Exp.fmtFecha(rg.validadoFecha) + (rg.validadoPor ? " por " + esc(rg.validadoPor) : "") + ". Queda en el historial en solo lectura."
-      : est === "Enviado a validación" ? "Enviado a validación el " + Exp.fmtFecha(rg.enviadoFecha) + (rg.enviadoPor ? " por " + esc(rg.enviadoPor) : "") + (adm ? ". Revise los archivos y valide." : ". Espera la validación del administrador.")
+      : est === "Enviado a validación" ? "Enviado a validación el " + Exp.fmtFecha(rg.enviadoFecha) + (rg.enviadoPor ? " por " + esc(rg.enviadoPor) : "") + (adm ? ". Revise los archivos y valide." : Auth.isAdmin() ? ". Valídelo desde Verificaciones." : ". Espera la validación del administrador.")
       : faltan ? "Faltan " + faltan + " de " + obl + " requisitos. Al completarlos, envíe a validación." : "Todos los requisitos están cargados. Envíe el expediente a validación.";
     var btns = "";
     if (est === "Enviado a validación" && adm) btns = '<button class="btn x-btn-strong" type="button" data-exp="validar"' + (busy ? " disabled" : "") + ">Validar y cerrar</button>" +
